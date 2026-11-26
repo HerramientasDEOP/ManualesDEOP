@@ -691,6 +691,13 @@ function estadoReto(r, ahora) {
   if (ahora > r.cierra_ms) return 'cerrado';
   return r.publicado ? 'abierto' : 'pendiente';
 }
+// Temporadas: cada reto suma al acumulado de su mes (columna coliseo_retos.temporada).
+const temporadaDe = (r) => r.temporada || 'General';
+function porTemporada(retos) {   // retos ya ordenados por número; las temporadas quedan en ese orden
+  const m = new Map();
+  for (const r of retos) { const t = temporadaDe(r); if (!m.has(t)) m.set(t, []); m.get(t).push(r); }
+  return [...m.entries()].map(([nombre, lista]) => ({ nombre, lista }));
+}
 const opcionesDe = (r) => { try { const o = JSON.parse(r.opciones || '[]'); return Array.isArray(o) ? o : []; } catch { return []; } };
 
 // Posiciones de un reto: más puntos primero; a igual puntaje, menor tiempo; luego quien respondió antes.
@@ -732,7 +739,7 @@ async function coliseoEstado(env, body) {
   const lista = [], cerrados = [];
   for (const r of retos.results || []) {
     const estado = estadoReto(r, ahora), i = intentos[r.id];
-    const item = { id: r.id, numero: r.numero, titulo: r.titulo, abre_ms: r.abre_ms, cierra_ms: r.cierra_ms, estado,
+    const item = { id: r.id, numero: r.numero, titulo: r.titulo, temporada: temporadaDe(r), abre_ms: r.abre_ms, cierra_ms: r.cierra_ms, estado,
       intento: !i ? 'sin_iniciar' : i.respondido_ms ? 'respondido' : 'en_curso', tiempo_ms: i ? i.tiempo_ms : null };
     if (estado === 'cerrado' && r.publicado) {
       cerrados.push(r.id);
@@ -753,7 +760,17 @@ async function coliseoEstado(env, body) {
   }
   const general = await rankingGeneral(env, cerrados);
   const yo = general.find((x) => x.usuario_id === s.usuario_id);
-  return json({ ok: true, ahora_ms: ahora, retos: lista,
+  // Acumulado de cada mes: solo con los retos de ese mes que ya cerraron
+  const temporadas = [];
+  for (const t of porTemporada(retos.results || [])) {
+    const ids = t.lista.filter((r) => r.publicado && estadoReto(r, ahora) === 'cerrado').map((r) => r.id);
+    const g = await rankingGeneral(env, ids);
+    const mia = g.find((x) => x.usuario_id === s.usuario_id);
+    temporadas.push({ nombre: t.nombre, retos: t.lista.length, retos_cerrados: ids.length,
+      terminada: t.lista.every((r) => estadoReto(r, ahora) === 'cerrado'),
+      participantes: g.length, puesto: mia ? mia.puesto : null, puntos: mia ? mia.puntos : 0 });
+  }
+  return json({ ok: true, ahora_ms: ahora, retos: lista, temporadas,
     general: { participantes: general.length, puesto: yo ? yo.puesto : null, puntos: yo ? yo.puntos : 0, retos_cerrados: cerrados.length } });
 }
 
@@ -826,7 +843,8 @@ async function coliseoHerramienta(env, body) {
   return json({ ok: true });
 }
 
-// Tabla de posiciones para los participantes: solo de retos cerrados (o el acumulado de los cerrados).
+// Tabla de posiciones para los participantes: solo de retos cerrados (o el acumulado de los cerrados,
+// de un mes si llega "temporada").
 async function coliseoTabla(env, body) {
   const s = await validarSesion(env, body.token);
   if (!s) return SIN_SESION();
@@ -837,7 +855,10 @@ async function coliseoTabla(env, body) {
     if (!r || estadoReto(r, ahora) !== 'cerrado') return json({ ok: false, error: 'reto_abierto', mensaje: 'La tabla se revela cuando el reto cierre.' }, 409);
     filas = await rankingReto(env, r.id);
   } else {
-    const c = await env.DB.prepare('SELECT id FROM coliseo_retos WHERE publicado = 1 AND cierra_ms < ?').bind(ahora).all();
+    const temporada = limpiarLargo(body.temporada || '', 1, 30);
+    const c = temporada
+      ? await env.DB.prepare('SELECT id FROM coliseo_retos WHERE publicado = 1 AND cierra_ms < ? AND temporada = ?').bind(ahora, temporada).all()
+      : await env.DB.prepare('SELECT id FROM coliseo_retos WHERE publicado = 1 AND cierra_ms < ?').bind(ahora).all();
     filas = await rankingGeneral(env, (c.results || []).map((x) => x.id));
   }
   const top = filas.slice(0, COLISEO.TOP_TABLA).map((x) => filaPublica(x, s.usuario_id));
@@ -851,7 +872,7 @@ async function adminColiseo(env, body) {
     `SELECT r.*, (SELECT COUNT(*) FROM coliseo_intentos i WHERE i.reto_id = r.id) AS iniciados,
             (SELECT COUNT(*) FROM coliseo_intentos i WHERE i.reto_id = r.id AND i.respondido_ms IS NOT NULL) AS respondidos
      FROM coliseo_retos r ORDER BY r.numero`).all()).results || [];
-  const lista = retos.map((r) => ({ ...r, opciones: opcionesDe(r), estado: estadoReto(r, ahora) }));
+  const lista = retos.map((r) => ({ ...r, temporada: temporadaDe(r), opciones: opcionesDe(r), estado: estadoReto(r, ahora) }));
   // Por defecto: el reto abierto; si no hay, el último que ya abrió; si no, el primero.
   let sel = lista.find((r) => r.id === idValido(body.reto_id))
     || lista.find((r) => r.estado === 'abierto')
@@ -875,8 +896,16 @@ async function adminColiseo(env, body) {
      WHERE i.respondido_ms IS NOT NULL`).all()).results || []) : [];
   const porUsuario = {};
   detalle.forEach((d) => { (porUsuario[d.usuario_id] = porUsuario[d.usuario_id] || {})[d.reto_id] = d.puntos; });
+  // Acumulado por mes (provisional: incluye el reto abierto si ya tiene respuestas)
+  const generales = [];
+  for (const t of porTemporada(lista)) {
+    const ids = t.lista.filter((r) => r.respondidos > 0).map((r) => r.id);
+    const g = await rankingGeneral(env, ids, true);
+    generales.push({ temporada: t.nombre, retos: t.lista.map((r) => r.id),
+      filas: g.map((x) => ({ ...x, por_reto: porUsuario[x.usuario_id] || {} })) });
+  }
   return json({ ok: true, ahora_ms: ahora, retos: lista, seleccionado: sel ? sel.id : null, ranking, pendientes, distribucion,
-    general: general.map((g) => ({ ...g, por_reto: porUsuario[g.usuario_id] || {} })) });
+    general: general.map((g) => ({ ...g, por_reto: porUsuario[g.usuario_id] || {} })), generales });
 }
 
 // Borra intentos (para limpiar pruebas o casos puntuales). Solo toca coliseo_intentos: la cuenta de la persona sigue existiendo.
@@ -910,6 +939,7 @@ async function adminColiseoGuardar(env, body) {
   const publicado = body.publicado === true;
   const abre = fechaColombia(body.abre), cierra = fechaColombia(body.cierra);
   const correcta = Number(body.correcta);
+  const temporada = limpiarLargo(body.temporada || '', 2, 30);   // mes al que suma el reto
   if (!titulo) return json({ ok: false, error: 'reto_invalido', mensaje: 'Escribe el título del reto.' }, 400);
   if (!abre || !cierra || cierra <= abre) return json({ ok: false, error: 'reto_invalido', mensaje: 'Revisa las fechas: el cierre debe ser después de la apertura.' }, 400);
   if (publicado) {
@@ -926,14 +956,14 @@ async function adminColiseoGuardar(env, body) {
       return json({ ok: false, error: 'reto_con_respuestas', mensaje: 'Este reto ya tiene participantes: puedes corregir textos y la respuesta correcta, pero no cambiar cuántas opciones hay.' }, 409);
     }
     await env.DB.prepare(
-      'UPDATE coliseo_retos SET titulo = ?, pregunta = ?, opciones = ?, correcta = ?, abre_ms = ?, cierra_ms = ?, publicado = ? WHERE id = ?'
-    ).bind(titulo, pregunta, opciones, Number.isInteger(correcta) ? correcta : 0, abre, cierra, publicado ? 1 : 0, id).run();
+      'UPDATE coliseo_retos SET titulo = ?, pregunta = ?, opciones = ?, correcta = ?, abre_ms = ?, cierra_ms = ?, publicado = ?, temporada = COALESCE(?, temporada) WHERE id = ?'
+    ).bind(titulo, pregunta, opciones, Number.isInteger(correcta) ? correcta : 0, abre, cierra, publicado ? 1 : 0, temporada, id).run();
     return json({ ok: true, id });
   }
-  const max = await env.DB.prepare('SELECT COALESCE(MAX(numero), 0) AS n FROM coliseo_retos').first();
+  const max = await env.DB.prepare('SELECT COALESCE(MAX(numero), 0) AS n, (SELECT temporada FROM coliseo_retos ORDER BY numero DESC LIMIT 1) AS t FROM coliseo_retos').first();
   const ins = await env.DB.prepare(
-    'INSERT INTO coliseo_retos (numero, titulo, pregunta, opciones, correcta, abre_ms, cierra_ms, publicado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).bind(max.n + 1, titulo, pregunta, opciones, Number.isInteger(correcta) ? correcta : 0, abre, cierra, publicado ? 1 : 0).run();
+    'INSERT INTO coliseo_retos (numero, titulo, pregunta, opciones, correcta, abre_ms, cierra_ms, publicado, temporada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(max.n + 1, titulo, pregunta, opciones, Number.isInteger(correcta) ? correcta : 0, abre, cierra, publicado ? 1 : 0, temporada || max.t || 'Diciembre').run();
   return json({ ok: true, id: ins.meta.last_row_id });
 }
 

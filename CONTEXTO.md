@@ -2335,3 +2335,21 @@ Manual nuevo en `4.Biometricos/` (`index.html`, `zk.css`, `zk.js`) + tarjeta "Bi
 - **Recorridos**: cada paso resalta un elemento (`data-t`) y avanza con un evento del equipo (`emitir(...)`); clics fuera del resaltado se bloquean. Si el teclado se cierra con ESC o se escribe una clave/IP distinta a la esperada, el recorrido vuelve al paso que abre el teclado.
 - **Métricas**: `Plataforma.registrarConsulta('Biométricos', ...)` al abrir cada guía y cada recorrido. El centro de ayuda todavía no tiene "Biométricos" en su catálogo (`plataforma/ayuda.js` + worker).
 - Pruebas: Playwright, escritorio 1366×768 y celular 375×740, los 4 recorridos de punta a punta, navegación libre, contraseña, sin errores de consola.
+
+# El Coliseo por meses + tema navideño (2026-11-26)
+
+- **Temporadas (meses):** columna nueva `coliseo_retos.temporada`. Noviembre = mes de prueba (Retos #1 y #2); Diciembre = Retos #3 a #7
+  (#5: 14–20 dic, #6: 21–27 dic, #7: 28 dic–3 ene, sin pregunta y sin publicar). Cada semana tiene su podio y cada mes su acumulado
+  (solo retos cerrados de ese mes). Migración: [`api/migracion_coliseo_temporadas.sql`](api/migracion_coliseo_temporadas.sql), una sola vez
+  y **antes** del worker nuevo. No toca `coliseo_intentos` (verificado en la prueba comparando filas antes y después).
+- **Worker:** `/coliseo/estado` devuelve `temporadas` (por mes: retos, cerrados, terminada, puesto y puntos de la persona);
+  `/coliseo/tabla` acepta `temporada`; `/admin/coliseo` devuelve `generales` (acumulado por mes); `/admin/coliseo-guardar` acepta
+  `temporada` (al crear, por defecto la del último reto). `general` se mantiene por compatibilidad.
+- **Arena:** camino agrupado por mes, chip del mes en el reto actual, tabla con selector de mes (por defecto el mes del reto actual si
+  ya tiene retos cerrados) y luego "Acumulado <mes>" + retos cerrados del mes. La banda muestra el puesto en el acumulado del mes.
+- **Admin:** selector agrupado por mes con "Acumulado <mes>", CSV por mes y campo "Mes del acumulado" en el editor (un mes nuevo,
+  por ejemplo Enero, aparece solo al guardarlo).
+- **Navidad:** todo cuelga de `<body class="navidad">` en `coliseo/index.html` (luces bajo la barra, nieve, esferas, gorro en
+  "Coliseo", chip "Edición Navidad", relojes con nieve, estrella en el podio, "¡Felices fiestas!"). Para volver al estilo normal en
+  enero basta con quitar esa clase. La nieve se oculta mientras se responde y con movimiento reducido.
+- Prueba: 55 comprobaciones con el worker real y D1 simulado (migración, meses, tablas, admin, editor, móvil, sin errores de consola).

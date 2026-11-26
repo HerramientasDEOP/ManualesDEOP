@@ -121,3 +121,9 @@
 .ac-borrar .ac-error{color:#a8141d;font-weight:700;}
 .ac-btn-peligro{background:#a8141d !important;border-color:#a8141d !important;color:#fff !important;}
 .ac-btn-peligro:disabled{opacity:.45;cursor:default;}
+/* Coliseo: retos agrupados por mes */
+.ac-seg-mes{align-self:center;padding:0 6px 0 10px;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cx-muted,#6b7280);}
+.ac-seg-mes:not(:first-child){margin-left:6px;border-left:1px solid rgba(0,0,0,.12);}
+.ac-seg button.ac-seg-acum{font-weight:800;}
+.ac-mes{display:flex;flex-direction:column;gap:4px;max-width:340px;}
+.ac-mes small{font-weight:400;opacity:.75;}

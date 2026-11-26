@@ -9,9 +9,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="coliseo.css?v=1">
+<link rel="stylesheet" href="coliseo.css?v=2">
 </head>
-<body>
+<body class="navidad">
+<div class="co-nieve" id="coNieve" aria-hidden="true"></div>
 
 <header class="co-top">
   <div class="co-top-in">
@@ -25,6 +26,7 @@
       <button type="button" class="co-link" id="coSalir">Salir</button>
     </div>
   </div>
+  <div class="co-luces" id="coLuces" aria-hidden="true"></div>
 </header>
 
 <main class="co-main">
@@ -40,6 +42,7 @@
     <div class="co-acceso-arte" aria-hidden="true"></div>
     <div class="co-acceso-caja">
       <div class="co-marca">
+        <span class="co-edicion">Edición Navidad</span>
         <span class="co-raya"></span>
         <p class="co-marca-1">La conquista del</p>
         <p class="co-marca-2">Coliseo</p>
@@ -72,7 +75,13 @@
   <section class="co-vista" id="vArena" hidden>
     <div class="co-hero">
       <div class="co-hero-arte" aria-hidden="true"></div>
+      <div class="co-adornos" aria-hidden="true">
+        <svg viewBox="0 0 220 170"><g class="co-esfera e1"><line x1="40" y1="0" x2="40" y2="70"/><rect x="33" y="66" width="14" height="9" rx="2" class="tapa"/><circle cx="40" cy="96" r="22" class="rojo"/><path d="M24 90 Q40 80 56 90" class="brillo"/></g>
+          <g class="co-esfera e2"><line x1="110" y1="0" x2="110" y2="104"/><rect x="103" y="100" width="14" height="9" rx="2" class="tapa"/><circle cx="110" cy="132" r="26" class="oro"/><path d="M90 126 Q110 114 130 126" class="brillo"/></g>
+          <g class="co-esfera e3"><line x1="176" y1="0" x2="176" y2="46"/><rect x="169" y="42" width="14" height="9" rx="2" class="tapa"/><circle cx="176" cy="70" r="18" class="verde"/><path d="M163 65 Q176 57 189 65" class="brillo"/></g></svg>
+      </div>
       <div class="co-hero-txt">
+        <span class="co-edicion">Edición Navidad</span>
         <span class="co-raya"></span>
         <p class="co-marca-1">La conquista del</p>
         <h1 class="co-marca-2">Coliseo</h1>
@@ -88,19 +97,20 @@
         <h2 id="coRetosTit">El camino a la gloria</h2>
         <button type="button" class="co-link" data-reglas>¿Cómo se juega?</button>
       </div>
-      <ol class="co-retos" id="coRetos"></ol>
+      <div id="coRetos"></div>
     </section>
 
     <section class="co-bloque co-gana" aria-label="Cómo se gana">
       <article><img src="../Recursos/Coliseo/icono-retos.jpg" alt=""><span class="co-raya corta"></span><h3>Retos semanales</h3><p>Cada lunes se abre una pregunta. La respuesta está en Eureka, Orion o Locomboo: tú decides dónde buscar.</p></article>
-      <article><img src="../Recursos/Coliseo/icono-ranking.jpg" alt=""><span class="co-raya corta"></span><h3>Puntos acumulados</h3><p>Acertar vale 1.000 puntos más un bono por rapidez. Participar suma 100. Los puntos de cada semana se suman.</p></article>
-      <article><img src="../Recursos/Coliseo/icono-premios.jpg" alt=""><span class="co-raya corta"></span><h3>Premios para el Top 3</h3><p>Reconocimiento y premios para los tres participantes con mayor puntaje acumulado al final de la conquista.</p></article>
+      <article><img src="../Recursos/Coliseo/icono-ranking.jpg" alt=""><span class="co-raya corta"></span><h3>Puntos acumulados</h3><p>Acertar vale 1.000 puntos más un bono por rapidez. Participar suma 100. Cada semana tiene su podio y cada mes su acumulado.</p></article>
+      <article><img src="../Recursos/Coliseo/icono-premios.jpg" alt=""><span class="co-raya corta"></span><h3>Premios para el Top 3</h3><p>Reconocimiento y premios para los tres participantes con mayor puntaje acumulado de cada mes: noviembre (mes de prueba) y diciembre.</p></article>
     </section>
 
     <section class="co-bloque" aria-labelledby="coTablaTit">
       <div class="co-bloque-cab">
         <h2 id="coTablaTit">Tabla de posiciones</h2>
       </div>
+      <div class="co-temp-tabs" id="coTempTabs" role="tablist" aria-label="Mes"></div>
       <div class="co-tabla-tabs" id="coTablaTabs" role="tablist"></div>
       <div id="coTabla" aria-live="polite"></div>
     </section>
@@ -141,7 +151,7 @@
 </main>
 
 <footer class="co-pie">
-  <span>POLARIS · El Coliseo</span>
+  <span>POLARIS · El Coliseo · <span class="co-felices">¡Felices fiestas!</span></span>
   <img src="../Recursos/Coliseo/logo-deop.png" alt="CEMEX Desarrollo de Operaciones">
 </footer>
 
@@ -164,6 +174,6 @@
 <div class="co-confeti" id="coConfeti" aria-hidden="true"></div>
 
 <script src="../plataforma/plataforma.js"></script>
-<script src="coliseo.js?v=1"></script>
+<script src="coliseo.js?v=2"></script>
 </body>
 </html>

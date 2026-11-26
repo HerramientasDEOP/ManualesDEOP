@@ -21,7 +21,13 @@
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}.${d}`;
   }
 
-  let datos = null, sel = null, vista = 'reto', timer = null, editando = null;
+  let datos = null, sel = null, vista = 'reto', timer = null, editando = null, tempGeneral = null;
+  // Meses (temporadas) en el orden de los retos, cada uno con sus retos
+  function meses(){
+    const m = new Map();
+    datos.retos.forEach(r => { const t = r.temporada || 'General'; if (!m.has(t)) m.set(t, []); m.get(t).push(r); });
+    return [...m.entries()].map(([nombre, retos]) => ({ nombre, retos }));
+  }
 
   function cargar(retoId){
     return api('/admin/coliseo', { reto_id:retoId || sel || undefined }).then(d => {
@@ -32,9 +38,12 @@
   }
   function pintar(){
     const pend = datos.retos.find(r => r.estado === 'abierto');
-    $('acRetos').innerHTML = datos.retos.map(r => `<button type="button" data-reto="${r.id}" class="${vista === 'reto' && r.id === sel ? 'active' : ''}">
+    const ms = meses();
+    if (!tempGeneral || !ms.some(m => m.nombre === tempGeneral)) tempGeneral = (ms.find(m => m.retos.some(r => r.id === sel)) || ms[ms.length - 1] || {}).nombre || null;
+    $('acRetos').innerHTML = ms.map(m => `<span class="ac-seg-mes">${esc(m.nombre)}</span>` +
+      m.retos.map(r => `<button type="button" data-reto="${r.id}" class="${vista === 'reto' && r.id === sel ? 'active' : ''}">
         ${esc(r.titulo)} <small>${esc(ESTADOS[r.estado])}${r.respondidos ? ` · ${r.respondidos}` : ''}</small></button>`).join('') +
-      `<button type="button" data-vista="general" class="${vista === 'general' ? 'active' : ''}">Acumulado</button>`;
+      `<button type="button" data-vista="general" data-mes="${esc(m.nombre)}" class="ac-seg-acum${vista === 'general' && tempGeneral === m.nombre ? ' active' : ''}">Acumulado ${esc(m.nombre.toLowerCase())}</button>`).join('');
     const b = $('acBadge');
     b.textContent = pend ? pend.respondidos : 0;
     b.hidden = !pend || !pend.respondidos;
@@ -96,12 +105,17 @@
       <div id="acEditor"></div>`;
   }
 
+  // Acumulado del mes elegido (con un worker anterior sin meses, el de todos los retos)
+  function generalMes(){
+    const gm = datos.generales && datos.generales.find(x => x.temporada === tempGeneral);
+    if (!gm) return { titulo:'Ranking acumulado', retos:datos.retos.filter(r => r.respondidos > 0), filas:datos.general };
+    return { titulo:`Acumulado de ${tempGeneral.toLowerCase()}`, retos:datos.retos.filter(r => gm.retos.includes(r.id) && r.respondidos > 0), filas:gm.filas };
+  }
   function pintarGeneral(){
-    const retos = datos.retos.filter(r => r.respondidos > 0);
-    const g = datos.general;
+    const gm = generalMes(), retos = gm.retos, g = gm.filas;
     $('acCuerpo').innerHTML = `<section class="ad-panel ad-table-card">
-      <div class="ad-table-head"><h2 class="ad-card-title">Ranking acumulado</h2>
-        <span class="ad-count">Suma de puntos de todos los retos con respuestas (incluye el reto abierto, por eso es provisional)</span>
+      <div class="ad-table-head"><h2 class="ad-card-title">${esc(gm.titulo)}</h2>
+        <span class="ad-count">Suma de puntos de los retos del mes con respuestas (si hay un reto abierto, es provisional)</span>
         <button type="button" class="ad-btn ad-btn-sec ad-btn-sm" data-csv>Descargar CSV</button></div>
       <div class="ad-table-wrap ad-scroll"><table class="ad-table ac-tabla"><thead><tr><th class="num">Puesto</th><th>Participante</th>
         ${retos.map(r => `<th class="num">${esc(r.titulo)}</th>`).join('')}<th class="num">Aciertos</th><th class="num">Tiempo total</th><th class="num">Total</th></tr></thead>
@@ -128,6 +142,9 @@
           <label>Abre (hora Colombia)<input class="ad-text" type="datetime-local" id="acAbre" value="${inputFecha(r.abre_ms)}"></label>
           <label>Cierra (hora Colombia)<input class="ad-text" type="datetime-local" id="acCierra" value="${inputFecha(r.cierra_ms)}"></label>
         </div>
+        <label class="ac-mes">Mes del acumulado<input class="ad-text" id="acTemporada" maxlength="30" list="acTemporadas" value="${esc(r.temporada || '')}" placeholder="Ej. Diciembre">
+          <datalist id="acTemporadas">${meses().map(m => `<option value="${esc(m.nombre)}">`).join('')}</datalist>
+          <small>Los puntos de este reto suman al acumulado de este mes.</small></label>
         <label>Pregunta<textarea class="ad-text" id="acPregunta" rows="3" maxlength="600">${esc(r.pregunta || '')}</textarea></label>
         <fieldset class="ac-ops"><legend>Opciones · marca la correcta</legend>
           <div id="acOps">${ops.map((o, i) => filaOpcion(o, i, i === correcta)).join('')}</div>
@@ -149,7 +166,8 @@
     const cuerpo = {
       id:editando.id, titulo:$('acTitulo').value.trim(), pregunta:$('acPregunta').value.trim(),
       opciones:filas.map(f => f.querySelector('.ad-text').value.trim()), correcta:marcada,
-      abre:$('acAbre').value, cierra:$('acCierra').value, publicado:$('acPublicado').checked
+      abre:$('acAbre').value, cierra:$('acCierra').value, publicado:$('acPublicado').checked,
+      temporada:$('acTemporada').value.trim()
     };
     const msg = $('acMsg');
     if (cuerpo.publicado && marcada < 0){ msg.textContent = 'Marca cuál es la respuesta correcta.'; msg.hidden = false; return; }
@@ -162,10 +180,10 @@
     const celda = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
     let filas, nombre;
     if (vista === 'general'){
-      const retos = datos.retos.filter(r => r.respondidos > 0);
+      const gm = generalMes(), retos = gm.retos;
       filas = [['Puesto', 'Nombre', 'Correo', ...retos.map(r => r.titulo), 'Aciertos', 'Retos', 'Tiempo total (s)', 'Puntos']]
-        .concat(datos.general.map(x => [x.puesto, x.nombre, x.email, ...retos.map(r => x.por_reto[r.id] != null ? x.por_reto[r.id] : ''), x.correctas, x.retos, Math.round(x.tiempo_ms / 100) / 10, x.puntos]));
-      nombre = 'coliseo-acumulado.csv';
+        .concat(gm.filas.map(x => [x.puesto, x.nombre, x.email, ...retos.map(r => x.por_reto[r.id] != null ? x.por_reto[r.id] : ''), x.correctas, x.retos, Math.round(x.tiempo_ms / 100) / 10, x.puntos]));
+      nombre = `coliseo-acumulado-${(tempGeneral || 'general').toLowerCase()}.csv`;
     } else {
       const r = datos.retos.find(x => x.id === sel);
       filas = [['Puesto', 'Nombre', 'Correo', 'Respuesta', 'Correcta', 'Tiempo (s)', 'Puntos', 'Herramientas abiertas', 'Respondió (Colombia)']]
@@ -185,13 +203,13 @@
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.reto){ vista = 'reto'; editando = null; App.ejecutar(() => cargar(Number(b.dataset.reto))); }
-    else if (b.dataset.vista === 'general'){ vista = 'general'; pintar(); }
+    else if (b.dataset.vista === 'general'){ vista = 'general'; if (b.dataset.mes) tempGeneral = b.dataset.mes; pintar(); }
     else if (b.id === 'acNuevo'){
       vista = 'reto';
       const ult = datos.retos[datos.retos.length - 1];
       const abre = ult ? ult.cierra_ms + 1 : Date.now();
       pintarReto();
-      abrirEditor({ id:null, titulo:`Reto #${(ult ? ult.numero : 0) + 1}`, pregunta:'', opciones:[], correcta:-1, abre_ms:abre, cierra_ms:abre + 7 * 86400000 - 1, publicado:0 });
+      abrirEditor({ id:null, titulo:`Reto #${(ult ? ult.numero : 0) + 1}`, pregunta:'', opciones:[], correcta:-1, abre_ms:abre, cierra_ms:abre + 7 * 86400000 - 1, publicado:0, temporada:ult ? ult.temporada : '' });
     }
     else if (b.dataset.editar) abrirEditor(datos.retos.find(r => r.id === Number(b.dataset.editar)));
     else if (b.hasAttribute('data-csv')) csv();

@@ -295,3 +295,105 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   .co-resultado-banda{padding:18px;}
   .co-puesto-num{font-size:42px;}
 }
+
+/* ---------- Temporadas (un acumulado por mes) ---------- */
+.co-temp + .co-temp{margin-top:24px;}
+.co-temp-cab{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 12px;}
+.co-temp-cab h3{margin:0;font-size:18px;font-weight:900;color:var(--marino);text-transform:uppercase;letter-spacing:.06em;}
+.co-temp-cab > span{font-size:12.5px;font-weight:600;color:var(--suave);}
+.co-temp-puesto{margin-left:auto;align-self:center;background:#fbefd0;color:#8a5a00;font-size:12px;font-weight:800;padding:4px 12px;border-radius:999px;}
+.co-temp-chip{margin-left:auto;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--marino);background:var(--crema-2);border:1px solid var(--borde);padding:3px 10px;border-radius:999px;}
+.co-temp-tabs{display:inline-flex;gap:4px;background:var(--crema-2);border-radius:16px;padding:4px;margin-bottom:12px;}
+.co-temp-tabs button{display:flex;flex-direction:column;align-items:center;line-height:1.2;border:none;background:none;border-radius:12px;padding:8px 20px;font-size:14px;font-weight:800;color:var(--suave);cursor:pointer;}
+.co-temp-tabs button small{font-size:10.5px;font-weight:600;letter-spacing:.03em;}
+.co-temp-tabs button.on{background:#fff;color:var(--marino);box-shadow:0 2px 8px rgba(60,40,10,.12),inset 0 -3px 0 var(--rojo);}
+.co-banda-acum{margin-top:6px !important;color:var(--oro-claro) !important;}
+.co-banda-acum strong{color:var(--oro-claro) !important;}
+
+/* =========================================================================
+   Tema Navidad: todo depende de <body class="navidad">. Para volver al
+   estilo normal basta con quitar esa clase en index.html.
+   ========================================================================= */
+.co-edicion,.co-adornos,.co-luces,.co-nieve{display:none;}
+.navidad{--pino:#1f6b45;--pino-2:#2e8b57;}
+.navidad .co-edicion{display:inline-flex;align-items:center;gap:7px;margin-bottom:14px;padding:5px 13px 5px 10px;border-radius:999px;
+  background:linear-gradient(90deg,var(--pino),var(--pino-2));color:#fff;font-size:11px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+  box-shadow:0 4px 12px rgba(31,107,69,.28);}
+.navidad .co-edicion::before{content:"";width:13px;height:13px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f0c766' d='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z'/%3E%3C/svg%3E") center/contain no-repeat;}
+.navidad .co-hero-txt .co-edicion{display:inline-flex;}
+
+/* Gorro en la palabra "Coliseo" */
+.navidad .co-marca-2{position:relative;display:inline-block;margin-top:.2em;}
+.navidad .co-marca-2::before{content:"";position:absolute;left:-.15em;top:-.29em;width:.56em;height:.46em;transform:rotate(-18deg);pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 80'%3E%3Cpath d='M12 62C20 30 42 8 68 9c15 1 24 12 26 26-8-8-18-10-24-4-8 8-4 21 0 31z' fill='%23d0202a'/%3E%3Cpath d='M30 40c10-14 24-24 38-25' stroke='%23a8141d' stroke-width='4' fill='none' opacity='.5'/%3E%3Crect x='4' y='56' width='76' height='18' rx='9' fill='%23fff' stroke='%23e2ddd4' stroke-width='2'/%3E%3Ccircle cx='93' cy='38' r='9' fill='%23fff' stroke='%23e2ddd4' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat;}
+
+/* Esferas colgando en la portada */
+.navidad .co-adornos{display:block;position:absolute;top:0;right:22px;width:150px;height:100px;pointer-events:none;z-index:2;}
+.co-adornos svg{width:100%;height:100%;overflow:visible;}
+.co-adornos line{stroke:#b89b6a;stroke-width:1.5;}
+.co-adornos .tapa{fill:#c8a25a;}
+.co-adornos .rojo{fill:#d0202a;}
+.co-adornos .oro{fill:#d9a23a;}
+.co-adornos .verde{fill:#1f6b45;}
+.co-adornos .brillo{fill:none;stroke:rgba(255,255,255,.55);stroke-width:3;stroke-linecap:round;}
+.co-esfera{transform-box:view-box;animation:co-mece 3.6s ease-in-out infinite alternate;}
+.co-esfera.e1{transform-origin:40px 0;}
+.co-esfera.e2{transform-origin:110px 0;animation-duration:4.4s;animation-delay:-1.2s;}
+.co-esfera.e3{transform-origin:176px 0;animation-duration:3.2s;animation-delay:-.6s;}
+@keyframes co-mece{from{transform:rotate(-4deg);}to{transform:rotate(4deg);}}
+
+/* Luces bajo la barra superior */
+.navidad .co-top{position:sticky;}
+.navidad .co-luces{display:flex;justify-content:space-between;position:absolute;left:0;right:0;top:100%;height:16px;padding:0 8px;overflow:hidden;pointer-events:none;}
+.navidad .co-luces::before{content:"";position:absolute;left:0;right:0;top:2px;height:2px;background:#33553f;opacity:.7;}
+.co-luces i{position:relative;flex:none;width:7px;height:10px;margin-top:3px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;animation:co-titila 2.1s ease-in-out infinite;}
+.co-luces i.r{background:#e53935;box-shadow:0 0 7px #e53935;}
+.co-luces i.o{background:#f6c344;box-shadow:0 0 7px #f6c344;}
+.co-luces i.v{background:#2fae5b;box-shadow:0 0 7px #2fae5b;}
+.co-luces i.a{background:#3b8beb;box-shadow:0 0 7px #3b8beb;}
+@keyframes co-titila{0%,100%{opacity:1;}50%{opacity:.35;box-shadow:none;}}
+
+/* Nieve */
+.navidad .co-nieve{display:block;position:fixed;inset:0;pointer-events:none;z-index:101;overflow:hidden;}
+.co-nieve i{position:absolute;top:-12px;border-radius:50%;background:#fff;box-shadow:0 0 3px rgba(11,36,89,.35);animation-name:co-nieva,co-vaiven;animation-timing-function:linear,ease-in-out;animation-iteration-count:infinite;animation-direction:normal,alternate;}
+@keyframes co-nieva{to{transform:translateY(calc(100vh + 24px));}}
+@keyframes co-vaiven{from{margin-left:-14px;}to{margin-left:14px;}}
+.navidad.en-reto .co-nieve{display:none;}
+
+/* Relojes con nieve encima */
+.navidad .co-reloj-mini{margin-top:20px;}
+.navidad .co-reloj-mini span{position:relative;}
+.navidad .co-reloj-mini span::before{content:"";position:absolute;left:-3px;right:-3px;top:-5px;height:10px;border-radius:10px 10px 7px 7px;background:#fff;box-shadow:0 2px 3px rgba(11,36,89,.2);}
+.navidad .co-reloj-mini span:nth-child(even){background:var(--pino);}
+
+/* Retos como esferas */
+.navidad .co-retos .num{position:relative;}
+.navidad .co-retos .num::before{content:"";position:absolute;top:-7px;left:50%;width:12px;height:7px;margin-left:-6px;border-radius:2px 2px 0 0;background:linear-gradient(#e9c46a,#b8862b);}
+.navidad .co-retos li.cerrado .num{background:var(--pino);border-color:var(--pino);}
+.navidad .co-retos li.abierto{border-color:var(--rojo);background:linear-gradient(180deg,#fff,#fff6f6);}
+.navidad .co-temp-cab h3{color:var(--pino);}
+.navidad .co-temp-cab h3::before{content:"";display:inline-block;width:15px;height:15px;margin-right:8px;vertical-align:-1px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%231f6b45' d='M12 2l5 7h-3l4 6h-3l4 6H5l4-6H6l4-6H7z'/%3E%3Crect x='10.5' y='20' width='3' height='3' fill='%238a5a00'/%3E%3C/svg%3E") center/contain no-repeat;}
+
+/* Podio con estrella */
+.navidad .co-podio .p1 strong::before{content:"";display:block;width:28px;height:28px;margin:0 auto 4px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e0a92e' stroke='%23b8862b' stroke-width='.8' d='M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6z'/%3E%3C/svg%3E") center/contain no-repeat;}
+
+/* Banda de resultado y pie */
+.navidad .co-resultado-banda{background:linear-gradient(120deg,var(--marino) 0%,var(--marino-2) 55%,#1d5a46 100%);}
+.navidad .co-cuenta{background:radial-gradient(circle at 50% 45%,rgba(22,53,122,.96) 0%,rgba(7,22,58,.98) 70%);}
+.co-felices{font-weight:800;color:var(--rojo);}
+
+@media (max-width:900px){
+  .navidad .co-adornos{width:120px;height:80px;right:12px;}
+}
+@media (max-width:600px){
+  .navidad .co-adornos{width:104px;height:80px;right:6px;}
+  .co-temp-puesto{margin-left:0;}
+  .co-temp-tabs{display:flex;}
+  .co-temp-tabs button{flex:1;padding:8px 10px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .co-esfera,.co-luces i{animation:none !important;}
+  .navidad .co-nieve{display:none;}
+}

@@ -56,6 +56,7 @@
   function mostrar(id){
     if (!$(id).hidden) return;   // ya visible: no mover la página
     VISTAS.forEach(v => { $(v).hidden = v !== id; });
+    document.body.classList.toggle('en-reto', id === 'vReto');
     window.scrollTo(0, 0);
   }
   function cargando(texto){ $('vCargando').querySelector('p').textContent = texto || 'Abriendo las puertas del Coliseo…'; mostrar('vCargando'); }
@@ -164,8 +165,15 @@
     const r = estado.retos;
     return r.find(x => x.estado === 'abierto') || r.find(x => x.estado === 'pendiente') || r.find(x => x.estado === 'proximo') || r[r.length - 1] || null;
   };
+  // Temporadas (meses): cada una tiene sus retos y su propio acumulado
+  const NOTA_TEMPORADA = { Noviembre:'Mes de prueba' };
+  const temporadaDeReto = r => r.temporada || 'General';
+  const temporadas = () => estado.temporadas && estado.temporadas.length ? estado.temporadas
+    : [{ nombre:'General', retos:estado.retos.length, retos_cerrados:estado.general.retos_cerrados, participantes:estado.general.participantes, puesto:estado.general.puesto, puntos:estado.general.puntos }];
+  const retosDe = t => estado.retos.filter(r => temporadaDeReto(r) === t || t === 'General');
   const ultimoCerrado = () => [...estado.retos].reverse().find(x => x.estado === 'cerrado' && x.resultado) || null;
 
+  const chipMes = r => r.temporada ? `<span class="co-temp-chip">${esc(r.temporada)}</span>` : '';
   function pintarArena(){
     const a = retoActual();
     let html = '';
@@ -173,14 +181,16 @@
       html = `<div class="co-actual-card"><h2>Muy pronto</h2><p>Los retos del Coliseo se publicarán aquí.</p></div>`;
     } else if (a.estado === 'abierto'){
       if (a.intento === 'respondido'){
-        html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Reto en curso</span></div>
+        html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Reto en curso</span>${chipMes(a)}</div>
           <h2>${esc(a.titulo)}: ¡ya diste la batalla!</h2>
           <p class="co-ok-txt">Respuesta registrada en ${esc(fmtTiempo(a.tiempo_ms))}</p>
           <p>Los resultados se revelan el ${esc(fechaHora(a.cierra_ms))}, cuando cierre el reto. Ese día verás tu puesto y la tabla de posiciones.</p>
           <div class="co-reloj-mini" data-cuenta-a="${a.cierra_ms}"></div><span class="co-nota">Tiempo para el cierre</span></div>`;
       } else {
         const curso = a.intento === 'en_curso';
-        html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">${a.numero === 1 ? '¡Ya comenzó la conquista del Coliseo!' : '¡Nuevo reto abierto!'}</span></div>
+        const primeroDelMes = retosDe(temporadaDeReto(a))[0] === a;
+        const vivo = a.numero === 1 ? '¡Ya comenzó la conquista del Coliseo!' : primeroDelMes ? `¡Arrancó el Coliseo de ${temporadaDeReto(a).toLowerCase()}!` : '¡Nuevo reto abierto!';
+        html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">${esc(vivo)}</span>${chipMes(a)}</div>
           <h2>${esc(a.titulo)}</h2>
           <p>${curso ? 'Tienes este reto en curso y <strong>tu reloj sigue corriendo</strong>. Vuelve a la arena y responde.' : `Una pregunta, un solo intento: acierta y sé rápido. Abierto hasta el <strong>${esc(fechaHora(a.cierra_ms))}</strong>`}</p>
           <div class="co-reloj-mini" data-cuenta-a="${a.cierra_ms}"></div>
@@ -188,16 +198,16 @@
           <span class="co-nota">Cuando pulses, empieza una cuenta 3, 2, 1 y luego corre tu tiempo. <button type="button" class="co-link" data-reglas>Ver reglas</button></span></div>`;
       }
     } else if (a.estado === 'pendiente'){
-      html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Se viene</span></div><h2>${esc(a.titulo)}</h2>
+      html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Se viene</span>${chipMes(a)}</div><h2>${esc(a.titulo)}</h2>
         <p>La pregunta de esta semana se publica en breve. Vuelve en un rato.</p></div>`;
     } else if (a.estado === 'proximo'){
-      html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Próximo reto</span></div><h2>${esc(a.titulo)}</h2>
+      html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Próximo reto</span>${chipMes(a)}</div><h2>${esc(a.titulo)}</h2>
         <p>Abre el <strong>${esc(fechaLarga(a.abre_ms))}</strong> a las ${esc(hora12(col(a.abre_ms)))}</p>
         <div class="co-reloj-mini" data-cuenta-a="${a.abre_ms}"></div><span class="co-nota">Tiempo para que abra</span></div>`;
     } else {
-      const g = estado.general;
+      const ts = temporadas(), g = ts[ts.length - 1];
       html = `<div class="co-actual-card"><div class="co-actual-top"><span class="co-vivo">Conquista terminada</span></div><h2>Gracias por participar</h2>
-        <p>${g.puesto ? `Terminaste en el <strong>puesto #${g.puesto}</strong> de ${g.participantes} con <strong>${num(g.puntos)} puntos</strong>.` : 'Revisa la tabla de posiciones final.'}</p></div>`;
+        <p>${g.puesto ? `Terminaste ${esc(g.nombre === 'General' ? '' : g.nombre.toLowerCase() + ' ')}en el <strong>puesto #${g.puesto}</strong> de ${g.participantes} con <strong>${num(g.puntos)} puntos</strong>.` : 'Revisa la tabla de posiciones final.'}</p></div>`;
     }
     $('coActual').innerHTML = html;
     pintarBanda();
@@ -210,23 +220,34 @@
     const c = ultimoCerrado(), b = $('coBanda');
     if (!c){ b.hidden = true; return; }
     const r = c.resultado;
+    const t = temporadas().find(x => x.nombre === temporadaDeReto(c) || x.nombre === 'General');
+    const acum = t && t.puesto ? `<p class="co-banda-acum">Acumulado de ${esc(t.nombre === 'General' ? 'la conquista' : t.nombre.toLowerCase())}: <strong>puesto #${t.puesto} de ${t.participantes}</strong> · ${num(t.puntos)} puntos${t.terminada ? ' · final' : ''}</p>` : '';
     b.hidden = false;
     if (r.puesto){
       b.innerHTML = `<span class="co-puesto-num">#${r.puesto}</span>
         <div><p>${esc(c.titulo)} cerrado</p><h3>Ocupaste el puesto #${r.puesto} de ${r.participantes} esta semana</h3>
-        <p>Tu respuesta: <strong>${esc(r.tu_respuesta)}</strong> ${r.correcta ? '(correcta)' : `(la correcta era <strong>${esc(r.respuesta_correcta)}</strong>)`} · <strong>${num(r.puntos)} puntos</strong></p></div>
+        <p>Tu respuesta: <strong>${esc(r.tu_respuesta)}</strong> ${r.correcta ? '(correcta)' : `(la correcta era <strong>${esc(r.respuesta_correcta)}</strong>)`} · <strong>${num(r.puntos)} puntos</strong></p>${acum}</div>
         <button type="button" class="co-btn peq" data-ver-tabla="${c.id}">Ver tabla</button>`;
       const clave = 'coConfeti' + c.id;
       if (r.puesto <= 3 && !sesionVista.get(clave)){ sesionVista.set(clave, '1'); confeti(70); }
     } else {
       b.innerHTML = `<div><p>${esc(c.titulo)} cerrado</p><h3>No participaste esta semana</h3>
-        <p>La respuesta correcta era <strong>${esc(r.respuesta_correcta)}</strong>. Aún puedes sumar puntos en los próximos retos.</p></div>
+        <p>La respuesta correcta era <strong>${esc(r.respuesta_correcta)}</strong>. Aún puedes sumar puntos en los próximos retos.</p>${acum}</div>
         <button type="button" class="co-btn peq" data-ver-tabla="${c.id}">Ver tabla</button>`;
     }
   }
 
   function pintarRetos(){
-    $('coRetos').innerHTML = estado.retos.map(r => {
+    $('coRetos').innerHTML = temporadas().map(t => {
+      const lista = retosDe(t.nombre);
+      const sub = [NOTA_TEMPORADA[t.nombre], `${lista.length} ${lista.length === 1 ? 'reto' : 'retos'}`, t.terminada ? 'Terminado' : ''].filter(Boolean).join(' · ');
+      const mio = t.puesto ? `<span class="co-temp-puesto">${t.terminada ? 'Terminaste' : 'Vas'} #${t.puesto} en el acumulado</span>` : '';
+      return `<div class="co-temp">${t.nombre === 'General' ? '' : `<div class="co-temp-cab"><h3>${esc(t.nombre)}</h3><span>${esc(sub)}</span>${mio}</div>`}
+        <ol class="co-retos">${tarjetasRetos(lista)}</ol></div>`;
+    }).join('');
+  }
+  function tarjetasRetos(lista){
+    return lista.map(r => {
       let et = '', cls = r.estado, sub = '';
       if (r.estado === 'abierto'){ et = r.intento === 'respondido' ? 'Respondido' : r.intento === 'en_curso' ? 'En curso' : 'Abierto'; sub = `Cierra el ${fechaLarga(r.cierra_ms)}`; }
       else if (r.estado === 'cerrado'){
@@ -241,28 +262,50 @@
   }
 
   /* ---------------- Tabla de posiciones ---------------- */
-  let tablaSel = null;
+  let tablaSel = null, tempSel = null;
   const cacheTablas = {};
+  const cerradosDe = t => retosDe(t).filter(r => r.estado === 'cerrado' && r.resultado);
   function pintarTabs(){
-    const cerrados = estado.retos.filter(r => r.estado === 'cerrado' && r.resultado);
+    const ts = temporadas();
+    if (!tempSel || !ts.some(t => t.nombre === tempSel)){
+      // Por defecto: el mes del reto actual si ya tiene retos cerrados; si no, el último mes con resultados.
+      const a = retoActual();
+      const conCerrados = ts.filter(t => cerradosDe(t.nombre).length);
+      tempSel = (a && conCerrados.some(t => t.nombre === temporadaDeReto(a)) ? temporadaDeReto(a) : null)
+        || (conCerrados.length ? conCerrados[conCerrados.length - 1].nombre : (a ? temporadaDeReto(a) : ts[0].nombre));
+      tablaSel = null;
+    }
+    $('coTempTabs').hidden = ts.length < 2;
+    $('coTempTabs').innerHTML = ts.map(t => `<button type="button" role="tab" class="${t.nombre === tempSel ? 'on' : ''}" data-temporada="${esc(t.nombre)}" aria-selected="${t.nombre === tempSel}">${esc(t.nombre)}${NOTA_TEMPORADA[t.nombre] ? `<small>${esc(NOTA_TEMPORADA[t.nombre])}</small>` : ''}</button>`).join('');
+    const cerrados = cerradosDe(tempSel);
     const tabs = $('coTablaTabs');
     if (!cerrados.length){
       tabs.innerHTML = '';
-      const a = estado.retos.find(r => r.estado === 'abierto') || estado.retos[0];
-      $('coTabla').innerHTML = `<div class="co-vacio"><strong>La tabla se revela al cierre del primer reto</strong>${a ? `Las posiciones del ${esc(a.titulo)} se publican al cierre del reto: ${esc(fechaHora(a.cierra_ms))}` : ''}</div>`;
+      const lista = retosDe(tempSel);
+      const a = lista.find(r => r.estado !== 'cerrado') || lista[0];
+      $('coTabla').innerHTML = `<div class="co-vacio"><strong>La tabla ${tempSel === 'General' ? '' : 'de ' + esc(tempSel.toLowerCase()) + ' '}se revela al cierre de su primer reto</strong>${a ? `Las posiciones del ${esc(a.titulo)} se publican al cierre del reto: ${esc(fechaHora(a.cierra_ms))}` : ''}</div>`;
       return;
     }
-    const opciones = [['general', 'Acumulado'], ...cerrados.map(r => [String(r.id), r.titulo])];
+    const opciones = [['general', `Acumulado ${tempSel === 'General' ? '' : tempSel.toLowerCase()}`.trim()], ...cerrados.map(r => [String(r.id), r.titulo])];
     if (!tablaSel || !opciones.some(o => o[0] === tablaSel)) tablaSel = 'general';
     tabs.innerHTML = opciones.map(([id, t]) => `<button type="button" role="tab" class="${id === tablaSel ? 'on' : ''}" data-tabla="${id}" aria-selected="${id === tablaSel}">${esc(t)}</button>`).join('');
     cargarTabla(tablaSel);
   }
+  function elegirTemporada(t){ tempSel = t; tablaSel = null; pintarTabs(); }
   function cargarTabla(id){
+    // El reto elegido puede ser de otro mes (por ejemplo desde "Ver tabla"): cambiar de mes primero.
+    if (id !== 'general'){
+      const r = estado && estado.retos.find(x => String(x.id) === id);
+      if (r && estado.temporadas && estado.temporadas.length && temporadaDeReto(r) !== tempSel){ tempSel = temporadaDeReto(r); tablaSel = id; pintarTabs(); return; }
+    }
     tablaSel = id;
     $('coTablaTabs').querySelectorAll('button').forEach(b => { const on = b.dataset.tabla === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-    if (cacheTablas[id]){ pintarTabla(id, cacheTablas[id]); return; }
+    const clave = id === 'general' ? 'general:' + tempSel : id;
+    if (cacheTablas[clave]){ pintarTabla(id, cacheTablas[clave]); return; }
     $('coTabla').innerHTML = '<div class="co-vacio">Cargando posiciones…</div>';
-    api('/coliseo/tabla', id === 'general' ? {} : { reto_id:Number(id) }).then(d => { cacheTablas[id] = d; if (tablaSel === id) pintarTabla(id, d); },
+    const cuerpo = id !== 'general' ? { reto_id:Number(id) } : tempSel === 'General' ? {} : { temporada:tempSel };
+    const temp = tempSel;
+    api('/coliseo/tabla', cuerpo).then(d => { cacheTablas[clave] = d; if (tablaSel === id && tempSel === temp) pintarTabla(id, d); },
       err => manejarError(err, () => cargarTabla(id)));
   }
   function pintarTabla(id, d){
@@ -280,7 +323,7 @@
       <div class="co-tabla-caja"><table class="co-tabla"><thead><tr><th>Puesto</th><th>Participante</th>
         ${general ? '<th class="n ocultar-movil">Retos</th><th class="n">Aciertos</th>' : '<th>Resultado</th><th class="n ocultar-movil">Tiempo</th>'}<th class="n">Puntos</th></tr></thead>
         <tbody>${d.filas.map(fila).join('')}${d.mia ? `<tr class="sep"><td colspan="5">…</td></tr>${fila(d.mia)}` : ''}</tbody></table>
-        <div class="co-tabla-pie">${num(d.total)} participantes${d.total > d.filas.length ? ` · se muestran los primeros ${d.filas.length}` : ''}${general ? ' · suma de los retos cerrados' : ''}</div></div>`;
+        <div class="co-tabla-pie">${num(d.total)} participantes${d.total > d.filas.length ? ` · se muestran los primeros ${d.filas.length}` : ''}${general ? ` · suma de los retos cerrados${tempSel === 'General' ? '' : ' de ' + esc(tempSel.toLowerCase())}` : ''}</div></div>`;
   }
 
   /* ---------------- Relojes de la arena ---------------- */
@@ -435,14 +478,14 @@
       <li>La respuesta está en una de nuestras herramientas digitales. Elige la correcta, ábrela, busca el dato y vuelve a responder.</li>
       <li>Tienes <strong>un solo intento</strong>. Si cierras la página, el reloj sigue corriendo.</li>
       <li>Puntos: respuesta correcta <strong>1.000</strong> + bono de rapidez de hasta <strong>500</strong> (baja con cada segundo y se agota a los 30 minutos). Si fallas, sumas <strong>100</strong> por participar.</li>
-      <li>Cuando cierra el reto ves tu puesto y la tabla. Los puntos de cada semana se suman y el <strong>Top 3 acumulado</strong> gana.</li>
+      <li>Cuando cierra el reto ves tu puesto y el podio de la semana. Además, cada mes tiene su propio <strong>acumulado</strong>: noviembre (mes de prueba, retos #1 y #2) y diciembre (retos #3 al #7). El <strong>Top 3 del acumulado</strong> de cada mes gana.</li>
     </ol><div class="co-fila"><button type="button" class="co-btn peq" data-cerrar-modal>¡Entendido!</button></div>`);
   }
 
   /* ---------------- Confeti ---------------- */
   function confeti(n){
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const caja = $('coConfeti'), colores = ['#d0202a', '#0b2459', '#c8902a', '#f0c766', '#ffffff'];
+    const caja = $('coConfeti'), colores = ['#d0202a', '#1f6b45', '#c8902a', '#f0c766', '#ffffff', '#0b2459'];
     for (let i = 0; i < n; i++){
       const p = document.createElement('i');
       p.style.left = Math.random() * 100 + 'vw';
@@ -467,12 +510,32 @@
     else if (t.matches('[data-reintentar]')) reintentar();
     else if (t.matches('[data-ir-arena]')){ cerrarModal(); cerrarReto(); estado = null; mostrar('vCargando'); cargarEstado(); }
     else if (t.matches('[data-tabla]')) cargarTabla(t.dataset.tabla);
+    else if (t.matches('[data-temporada]')) elegirTemporada(t.dataset.temporada);
     else if (t.matches('[data-ver-tabla]')){ cargarTabla(t.dataset.verTabla); $('coTablaTit').scrollIntoView({ behavior:'smooth', block:'start' }); }
   });
   $('coModalFondo').addEventListener('click', () => { if (!document.querySelector('[data-confirmar-envio]:disabled')) cerrarModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('coModal').hidden) cerrarModal(); });
   // Al volver de otra pestaña (por ejemplo la advertencia de Zscaler o una herramienta), reintentar lo pendiente.
   window.addEventListener('focus', () => { if (pendiente && !$('coModal').hidden) reintentar(); });
+
+  /* ---------------- Navidad: luces y nieve (solo con <body class="navidad">) ---------------- */
+  function decorarNavidad(){
+    if (!document.body.classList.contains('navidad')) return;
+    const luces = $('coLuces');
+    if (luces){
+      const colores = ['r', 'o', 'v', 'a'];
+      luces.innerHTML = Array.from({ length:48 }, (_, i) => `<i class="${colores[i % 4]}" style="animation-delay:${((i * 3) % 7) * .3}s"></i>`).join('');
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const nieve = $('coNieve');
+    if (!nieve) return;
+    const n = window.innerWidth < 600 ? 22 : 42;
+    nieve.innerHTML = Array.from({ length:n }, () => {
+      const t = 3 + Math.random() * 5;
+      return `<i style="left:${(Math.random() * 100).toFixed(2)}vw;width:${t.toFixed(1)}px;height:${t.toFixed(1)}px;animation-duration:${(9 + Math.random() * 10).toFixed(1)}s,${(3 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * 18).toFixed(1)}s,-${(Math.random() * 3).toFixed(1)}s;opacity:${(.45 + Math.random() * .5).toFixed(2)}"></i>`;
+    }).join('');
+  }
+  decorarNavidad();
 
   /* ---------------- Inicio ---------------- */
   if (!P){
