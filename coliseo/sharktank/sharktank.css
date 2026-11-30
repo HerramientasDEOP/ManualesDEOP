@@ -312,3 +312,5 @@ html:has(body.st){scroll-behavior:smooth;scroll-padding-top:64px;}
   .st-flip-in,.st-road li.actual .st-hito-n{transition:none;animation:none;}
   .st-confeti{display:none;}
 }
+.st-carga:target{animation:stResalta 1.6s ease 2;}
+@keyframes stResalta{50%{box-shadow:0 0 0 6px rgba(227,6,19,.25);border-color:var(--st-rojo);}}
