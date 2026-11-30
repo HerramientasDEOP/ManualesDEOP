@@ -112,7 +112,13 @@ html:has(body.st){scroll-behavior:smooth;scroll-padding-top:64px;}
 .st-carga{display:flex;gap:16px;align-items:flex-start;margin-top:22px;padding:20px 22px;border-radius:20px;border:2px dashed var(--st-oro);background:#fffdf7;}
 .st-carga h3{margin:0 0 4px;font-size:17px;font-weight:800;}
 .st-carga p{margin:0;font-size:14.5px;line-height:1.55;}
-.st-pendiente{color:#9a6a00;font-weight:700;}
+.st-carga > div{flex:1;min-width:0;}
+.st-pasos{margin:8px 0 10px;padding-left:20px;font-size:14.5px;line-height:1.6;color:#4f4a40;}
+.st-pasos strong{color:var(--st-marino);}
+.st-carga-nota{font-size:13px !important;color:#7a7160;margin-bottom:14px !important;}
+.st-carga .co-btn,.st-cuenta-btn{display:inline-block;text-decoration:none;}
+.st-cuenta-btn{margin-top:14px;}
+.st-cuenta.fin .st-cuenta-btn{display:none;}
 
 /* ---------- SMART ---------- */
 .st-flips{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;}
