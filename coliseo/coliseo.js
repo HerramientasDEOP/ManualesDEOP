@@ -499,8 +499,8 @@
       <li>Tienes <strong>un solo intento</strong>. Si cierras la página, el reloj sigue corriendo.</li>
       <li>Puntos: respuesta correcta <strong>1.000</strong> + bono de rapidez de hasta <strong>500</strong> (baja con cada segundo y se agota a los 30 minutos). Si fallas, sumas <strong>100</strong> por participar.</li>
       <li><strong>Bono de llegada</strong> (desde el Reto #3): las <strong>10 primeras respuestas correctas</strong> de cada reto ganan puntos extra: 1.º 500, 2.º 450, 3.º 400… y así baja 50 por puesto hasta 50 para el 10.º. ¡Entre más temprano respondas bien, mejor!</li>
-      <li>Cuando cierra el reto ves tu puesto y el podio de la semana. Además, cada mes tiene su propio <strong>acumulado</strong>: noviembre (mes de prueba, retos #1 y #2), diciembre (retos #3 al #7) y enero (retos #8 al #11). El <strong>Top 3 del acumulado</strong> de cada mes gana.</li>
-      <li>La <strong>primera temporada</strong> son 11 retos y termina el domingo 31 de enero. El <strong>total</strong> suma los puntos de todos los retos.</li>
+      <li>Cuando cierra el reto ves tu puesto y el podio de la semana. Además, cada mes tiene su propio <strong>acumulado</strong>: noviembre (mes de prueba, retos #1 y #2), diciembre (retos #3 al #7) y enero (retos #8 al #11). Cada mes tiene su podio de acumulado.</li>
+      <li>La <strong>primera temporada</strong> son 11 retos y termina el domingo 31 de enero. El <strong>total</strong> suma los puntos de todos los retos y define a los ganadores: 1.º <strong>$100.000 pesos</strong>, 2.º <strong>$50.000 pesos</strong> y 3.º <strong>entradas dobles a cine</strong>.</li>
     </ol><div class="co-fila"><button type="button" class="co-btn peq" data-cerrar-modal>¡Entendido!</button></div>`);
   }
 

@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="coliseo.css?v=3">
+<link rel="stylesheet" href="coliseo.css?v=4">
 </head>
 <body class="navidad">
 <div class="co-nieve" id="coNieve" aria-hidden="true"></div>
@@ -100,10 +100,19 @@
       <div id="coRetos"></div>
     </section>
 
-    <section class="co-bloque co-gana" aria-label="Cómo se gana">
-      <article><img src="../Recursos/Coliseo/icono-retos.jpg" alt=""><span class="co-raya corta"></span><h3>Retos semanales</h3><p>Cada lunes se abre una pregunta. La respuesta está en Eureka, Orion o Locomboo: tú decides dónde buscar.</p></article>
-      <article><img src="../Recursos/Coliseo/icono-ranking.jpg" alt=""><span class="co-raya corta"></span><h3>Puntos acumulados</h3><p>Acertar vale 1.000 puntos más un bono por rapidez, y las 10 primeras respuestas correctas ganan un bono de llegada. Participar suma 100. Cada semana tiene su podio y cada mes su acumulado.</p></article>
-      <article><img src="../Recursos/Coliseo/icono-premios.jpg" alt=""><span class="co-raya corta"></span><h3>Premios para el Top 3</h3><p>Reconocimiento y premios para los tres participantes con mayor puntaje acumulado de cada mes: noviembre (mes de prueba), diciembre y enero.</p></article>
+    <section class="co-bloque" aria-labelledby="coComoTit">
+      <div class="co-bloque-cab"><h2 id="coComoTit">¿Cómo funciona?</h2></div>
+      <div class="co-gana">
+        <article><span class="co-paso">1</span><img src="../Recursos/Coliseo/icono-retos.jpg" alt=""><span class="co-raya corta"></span><h3>Retos semanales</h3><p>Se publicará <strong>un reto cada semana</strong> durante la <strong>primera temporada</strong>, que va de <strong>noviembre, diciembre y enero</strong>. De esta temporada saldrán los primeros ganadores.</p></article>
+        <article><span class="co-paso">2</span><img src="../Recursos/Coliseo/icono-semana.png" alt=""><span class="co-raya corta"></span><h3>Una semana para responder</h3><p>Cada reto queda abierto de <strong>lunes a domingo</strong> a las <strong>11:59 p. m.</strong></p></article>
+        <article><span class="co-paso">3</span><img src="../Recursos/Coliseo/icono-buscar.png" alt=""><span class="co-raya corta"></span><h3>Busca en nuestras herramientas</h3><p>La respuesta está en <strong>Eureka, Orion o Locomboo</strong>. Tienes <strong>un solo intento</strong> y cuenta tu tiempo.</p></article>
+        <article><span class="co-paso">4</span><img src="../Recursos/Coliseo/icono-premios.jpg" alt=""><span class="co-raya corta"></span><h3>Premios de la temporada</h3>
+          <ul class="co-premios">
+            <li><span class="co-medalla m1">1</span><div><small>Primer puesto</small><strong>$100.000 pesos</strong></div></li>
+            <li><span class="co-medalla m2">2</span><div><small>Segundo puesto</small><strong>$50.000 pesos</strong></div></li>
+            <li><span class="co-medalla m3">3</span><div><small>Tercer puesto</small><strong>Entradas dobles a cine</strong></div></li>
+          </ul></article>
+      </div>
     </section>
 
     <section class="co-bloque" aria-labelledby="coTablaTit">
@@ -174,6 +183,6 @@
 <div class="co-confeti" id="coConfeti" aria-hidden="true"></div>
 
 <script src="../plataforma/plataforma.js"></script>
-<script src="coliseo.js?v=4"></script>
+<script src="coliseo.js?v=5"></script>
 </body>
 </html>
