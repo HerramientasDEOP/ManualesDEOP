@@ -2,7 +2,7 @@
 
 // ======== Datos fáciles de cambiar ========
 // ID del video de YouTube con un ejemplo de pitch (lo que va después de "v=" en el enlace).
-const SHARK_TANK_VIDEO_ID = "PENDIENTE";
+const SHARK_TANK_VIDEO_ID = "ELHNkj8mAEE";
 // Fecha límite para cargar el video (hora de Colombia, UTC−5).
 const FECHA_LIMITE = Date.parse('2026-12-04T23:59:00-05:00');
 // Fin del Shark Tank (después de esto todas las etapas del roadmap quedan como hechas).
