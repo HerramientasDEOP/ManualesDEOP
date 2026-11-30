@@ -92,6 +92,7 @@
 .ac-dist-f strong{text-align:right;}
 .ac-tabla small{color:var(--cx-muted);}
 .ac-si{color:#0f6543;font-weight:700;}
+.ac-bono{color:#a86b00;font-weight:700;white-space:nowrap;}
 .ac-no{color:#a8141d;font-weight:700;}
 .ac-med{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;}
 .ac-med.m1{background:#d4a12e;}.ac-med.m2{background:#a9b1bf;}.ac-med.m3{background:#b4723d;}

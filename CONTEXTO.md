@@ -2296,7 +2296,10 @@ fuente Montserrat de Google Fonts con Segoe UI de respaldo). Recortes livianos e
 - Mientras el reto está abierto, quien ya respondió solo ve su tiempo. Al cerrar ve "Ocupaste el puesto #N de M esta semana",
   la respuesta correcta y la tabla (reto y acumulado, primeros 100 + su fila).
 - **Puntos** (constantes `COLISEO` en el Worker): correcta = 1000 + bono de rapidez de hasta 500 que baja lineal y se agota a
-  los 30 min; incorrecta = 100 por participar. Orden de la semana: puntos, luego menor tiempo. Acumulado: suma de puntos de
+  los 30 min; incorrecta = 100 por participar. **Bono de llegada** (desde el Reto #3, 2026-11-30): las 10 primeras respuestas
+  correctas del reto por hora de envío (`respondido_ms`) suman 500, 450, … 50 (`LLEGADA_*`, `BONO_LLEGADA_SQL`). Se calcula
+  al vuelo dentro de `PUNTOS_SQL` (no se guarda nada), así que aplica también a quien ya había respondido; la API devuelve
+  `bono_llegada` en el ranking del reto y en `estado.retos[].resultado`. Orden de la semana: puntos, luego menor tiempo. Acumulado: suma de puntos de
   los retos cerrados, luego menor tiempo total. Se calculan al consultar, así que corregir la respuesta correcta recalcula todo.
 
 **Retos:** tabla `coliseo_retos` (número, título, pregunta, opciones JSON, índice de la correcta, `abre_ms`/`cierra_ms` en

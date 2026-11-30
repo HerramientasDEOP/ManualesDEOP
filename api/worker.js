@@ -672,6 +672,7 @@ async function adminFaqGuardar(env, body) {
 // El tiempo lo mide el servidor: empieza cuando termina la cuenta regresiva (inicio_ms) y para al responder.
 // La respuesta correcta nunca sale del servidor mientras el reto está abierto.
 // Puntos: correcta = 1000 + bono de velocidad (500 al instante, baja hasta 0 a los 30 min); incorrecta = 100 por participar.
+// Desde el Reto #3: + bono de llegada para las 10 primeras respuestas correctas (500 … 50).
 const COLISEO = {
   PUNTOS_CORRECTA: 1000,
   BONO_MAX: 500,
@@ -680,11 +681,22 @@ const COLISEO = {
   CUENTA_MS: 3000,          // la pregunta aparece al terminar la cuenta 3, 2, 1
   GRACIA_MS: 2 * 60 * 1000, // margen para enviar si el reto cierra mientras alguien responde
   TOP_TABLA: 100,
+  // Bono de llegada (desde el Reto #3, diciembre): las 10 primeras respuestas CORRECTAS del reto,
+  // por hora de envío, ganan 500, 450, 400 … 50 (baja 50 por puesto). Se calcula al vuelo: no se guarda.
+  LLEGADA_DESDE_RETO: 3,
+  LLEGADA_MAX: 500,
+  LLEGADA_PASO: 50,
+  LLEGADA_CUPOS: 10,
 };
 const HERRAMIENTAS_COLISEO = ['Orion', 'Locomboo', 'Eureka Histórico', 'Eureka Tiempo real'];
-const PUNTOS_SQL = `CASE WHEN i.opcion = r.correcta
+// Puesto de llegada (0 = primero) entre las respuestas correctas del mismo reto; empate exacto → el intento más antiguo.
+const LLEGADA_SQL = `(SELECT COUNT(*) FROM coliseo_intentos j WHERE j.reto_id = i.reto_id AND j.opcion = r.correcta
+    AND j.respondido_ms IS NOT NULL AND (j.respondido_ms < i.respondido_ms OR (j.respondido_ms = i.respondido_ms AND j.id < i.id)))`;
+const BONO_LLEGADA_SQL = `(CASE WHEN i.opcion = r.correcta AND r.numero >= ${COLISEO.LLEGADA_DESDE_RETO} AND ${LLEGADA_SQL} < ${COLISEO.LLEGADA_CUPOS}
+    THEN ${COLISEO.LLEGADA_MAX} - ${COLISEO.LLEGADA_PASO} * ${LLEGADA_SQL} ELSE 0 END)`;
+const PUNTOS_SQL = `(CASE WHEN i.opcion = r.correcta
     THEN ${COLISEO.PUNTOS_CORRECTA} + CAST(${COLISEO.BONO_MAX} * MAX(0, 1 - i.tiempo_ms * 1.0 / ${COLISEO.BONO_MS}) AS INTEGER)
-    ELSE ${COLISEO.PUNTOS_PARTICIPACION} END`;
+    ELSE ${COLISEO.PUNTOS_PARTICIPACION} END + ${BONO_LLEGADA_SQL})`;
 
 function estadoReto(r, ahora) {
   if (ahora < r.abre_ms) return 'proximo';
@@ -704,7 +716,7 @@ const opcionesDe = (r) => { try { const o = JSON.parse(r.opciones || '[]'); retu
 async function rankingReto(env, retoId, conCorreo) {
   const r = await env.DB.prepare(
     `SELECT i.usuario_id, u.nombre${conCorreo ? ', u.email' : ''}, i.opcion, i.tiempo_ms, i.respondido_ms, i.herramientas,
-            (i.opcion = r.correcta) AS correcta, ${PUNTOS_SQL} AS puntos
+            (i.opcion = r.correcta) AS correcta, ${PUNTOS_SQL} AS puntos, ${BONO_LLEGADA_SQL} AS bono_llegada
      FROM coliseo_intentos i JOIN usuarios u ON u.id = i.usuario_id JOIN coliseo_retos r ON r.id = i.reto_id
      WHERE i.reto_id = ? AND i.respondido_ms IS NOT NULL
      ORDER BY puntos DESC, i.tiempo_ms ASC, i.respondido_ms ASC`
@@ -750,6 +762,7 @@ async function coliseoEstado(env, body) {
         participantes: ranking.length,
         puesto: mia ? mia.puesto : null,
         puntos: mia ? mia.puntos : 0,
+        bono_llegada: mia ? mia.bono_llegada : 0,
         correcta: mia ? mia.correcta : null,
         tu_respuesta: mia ? ops[mia.opcion] : null,
         respuesta_correcta: ops[r.correcta],

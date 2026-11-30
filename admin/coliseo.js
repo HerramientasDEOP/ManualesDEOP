@@ -93,7 +93,7 @@
           <tbody>${rk.map(x => `<tr><td class="ac-chk"><input type="checkbox" data-usuario="${x.usuario_id}" data-nombre="${esc(x.nombre)}" aria-label="Marcar a ${esc(x.nombre)}"></td><td class="num"><strong>${x.puesto <= 3 ? `<span class="ac-med m${x.puesto}"></span>` : ''}#${x.puesto}</strong></td>
             <td><strong>${esc(x.nombre)}</strong><br><small>${esc(x.email)}</small></td>
             <td><span class="${x.correcta ? 'ac-si' : 'ac-no'}">${x.correcta ? '✓' : '✗'} ${esc(x.respuesta)}</span></td>
-            <td class="num">${esc(tiempo(x.tiempo_ms))}</td><td class="num"><strong>${num(x.puntos)}</strong></td>
+            <td class="num">${esc(tiempo(x.tiempo_ms))}</td><td class="num"><strong>${num(x.puntos)}</strong>${x.bono_llegada ? `<br><small class="ac-bono" title="Bono por llegar entre las 10 primeras respuestas correctas">+${num(x.bono_llegada)} llegada</small>` : ''}</td>
             <td>${x.herramientas.length ? esc(x.herramientas.join(', ')) : '<small>Ninguna</small>'}</td>
             <td><small>${esc(fecha(x.respondido_ms))}</small></td></tr>`).join('')}</tbody></table>
         </div>
@@ -207,8 +207,8 @@
       nombre = `coliseo-acumulado-${tempGeneral === '__total' ? 'total' : (tempGeneral || 'general').toLowerCase()}.csv`;
     } else {
       const r = datos.retos.find(x => x.id === sel);
-      filas = [['Puesto', 'Nombre', 'Correo', 'Respuesta', 'Correcta', 'Tiempo (s)', 'Puntos', 'Herramientas abiertas', 'Respondió (Colombia)']]
-        .concat(datos.ranking.map(x => [x.puesto, x.nombre, x.email, x.respuesta, x.correcta ? 'Sí' : 'No', Math.round(x.tiempo_ms / 100) / 10, x.puntos, x.herramientas.join(', '), fecha(x.respondido_ms)]));
+      filas = [['Puesto', 'Nombre', 'Correo', 'Respuesta', 'Correcta', 'Tiempo (s)', 'Puntos', 'Bono llegada', 'Herramientas abiertas', 'Respondió (Colombia)']]
+        .concat(datos.ranking.map(x => [x.puesto, x.nombre, x.email, x.respuesta, x.correcta ? 'Sí' : 'No', Math.round(x.tiempo_ms / 100) / 10, x.puntos, x.bono_llegada || 0, x.herramientas.join(', '), fecha(x.respondido_ms)]));
       nombre = `coliseo-${r.titulo.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.csv`;
     }
     const texto = '﻿' + filas.map(f => f.map(celda).join(';')).join('\r\n');

@@ -229,7 +229,7 @@
     if (r.puesto){
       b.innerHTML = `<span class="co-puesto-num">#${r.puesto}</span>
         <div><p>${esc(c.titulo)} cerrado</p><h3>Ocupaste el puesto #${r.puesto} de ${r.participantes} esta semana</h3>
-        <p>Tu respuesta: <strong>${esc(r.tu_respuesta)}</strong> ${r.correcta ? '(correcta)' : `(la correcta era <strong>${esc(r.respuesta_correcta)}</strong>)`} · <strong>${num(r.puntos)} puntos</strong></p>${acum}</div>
+        <p>Tu respuesta: <strong>${esc(r.tu_respuesta)}</strong> ${r.correcta ? '(correcta)' : `(la correcta era <strong>${esc(r.respuesta_correcta)}</strong>)`} · <strong>${num(r.puntos)} puntos</strong>${r.bono_llegada ? ` (incluye <strong>+${num(r.bono_llegada)}</strong> de bono de llegada)` : ''}</p>${acum}</div>
         <button type="button" class="co-btn peq" data-ver-tabla="${c.id}">Ver tabla</button>`;
       const clave = 'coConfeti' + c.id;
       if (r.puesto <= 3 && !sesionVista.get(clave)){ sesionVista.set(clave, '1'); confeti(70); }
@@ -498,6 +498,7 @@
       <li>La respuesta está en una de nuestras herramientas digitales. Elige la correcta, ábrela, busca el dato y vuelve a responder.</li>
       <li>Tienes <strong>un solo intento</strong>. Si cierras la página, el reloj sigue corriendo.</li>
       <li>Puntos: respuesta correcta <strong>1.000</strong> + bono de rapidez de hasta <strong>500</strong> (baja con cada segundo y se agota a los 30 minutos). Si fallas, sumas <strong>100</strong> por participar.</li>
+      <li><strong>Bono de llegada</strong> (desde el Reto #3): las <strong>10 primeras respuestas correctas</strong> de cada reto ganan puntos extra: 1.º 500, 2.º 450, 3.º 400… y así baja 50 por puesto hasta 50 para el 10.º. ¡Entre más temprano respondas bien, mejor!</li>
       <li>Cuando cierra el reto ves tu puesto y el podio de la semana. Además, cada mes tiene su propio <strong>acumulado</strong>: noviembre (mes de prueba, retos #1 y #2), diciembre (retos #3 al #7) y enero (retos #8 al #11). El <strong>Top 3 del acumulado</strong> de cada mes gana.</li>
       <li>La <strong>primera temporada</strong> son 11 retos y termina el domingo 31 de enero. El <strong>total</strong> suma los puntos de todos los retos.</li>
     </ol><div class="co-fila"><button type="button" class="co-btn peq" data-cerrar-modal>¡Entendido!</button></div>`);
