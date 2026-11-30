@@ -1,0 +1,2 @@
+INSERT OR IGNORE INTO coliseo_retos (numero, titulo, pregunta, opciones, correcta, abre_ms, cierra_ms, publicado, temporada) VALUES (8, 'Reto #8', '', '[]', 0, 1799038800000, 1799643599999, 0, 'Enero'), (9, 'Reto #9', '', '[]', 0, 1799643600000, 1800248399999, 0, 'Enero'), (10, 'Reto #10', '', '[]', 0, 1800248400000, 1800853199999, 0, 'Enero'), (11, 'Reto #11', '', '[]', 0, 1800853200000, 1801457999999, 0, 'Enero');
+SELECT numero, titulo, temporada, publicado, (SELECT COUNT(*) FROM coliseo_intentos i WHERE i.reto_id = r.id) AS intentos FROM coliseo_retos r ORDER BY numero;

@@ -39,11 +39,12 @@
   function pintar(){
     const pend = datos.retos.find(r => r.estado === 'abierto');
     const ms = meses();
-    if (!tempGeneral || !ms.some(m => m.nombre === tempGeneral)) tempGeneral = (ms.find(m => m.retos.some(r => r.id === sel)) || ms[ms.length - 1] || {}).nombre || null;
+    if (!tempGeneral || (tempGeneral !== '__total' && !ms.some(m => m.nombre === tempGeneral))) tempGeneral = (ms.find(m => m.retos.some(r => r.id === sel)) || ms[ms.length - 1] || {}).nombre || null;
     $('acRetos').innerHTML = ms.map(m => `<span class="ac-seg-mes">${esc(m.nombre)}</span>` +
       m.retos.map(r => `<button type="button" data-reto="${r.id}" class="${vista === 'reto' && r.id === sel ? 'active' : ''}">
         ${esc(r.titulo)} <small>${esc(ESTADOS[r.estado])}${r.respondidos ? ` · ${r.respondidos}` : ''}</small></button>`).join('') +
-      `<button type="button" data-vista="general" data-mes="${esc(m.nombre)}" class="ac-seg-acum${vista === 'general' && tempGeneral === m.nombre ? ' active' : ''}">Acumulado ${esc(m.nombre.toLowerCase())}</button>`).join('');
+      `<button type="button" data-vista="general" data-mes="${esc(m.nombre)}" class="ac-seg-acum${vista === 'general' && tempGeneral === m.nombre ? ' active' : ''}">Acumulado ${esc(m.nombre.toLowerCase())}</button>`).join('') +
+      (ms.length > 1 ? `<span class="ac-seg-mes">Temporada</span><button type="button" data-vista="general" data-mes="__total" class="ac-seg-acum${vista === 'general' && tempGeneral === '__total' ? ' active' : ''}">Acumulado total</button>` : '');
     const b = $('acBadge');
     b.textContent = pend ? pend.respondidos : 0;
     b.hidden = !pend || !pend.respondidos;
@@ -64,8 +65,11 @@
             <p class="ac-meta"><span class="ac-estado ${r.estado}">${esc(ESTADOS[r.estado])}</span> ${esc(fecha(r.abre_ms))} → ${esc(fecha(r.cierra_ms))} (hora Colombia)</p>
             <h2 class="ad-card-title">${esc(r.titulo)}</h2>
             <p class="ac-pregunta">${r.pregunta ? esc(r.pregunta) : '<em>Sin pregunta todavía. Edítalo para cargarla y publicarlo.</em>'}</p>
+            ${r.publicado ? '' : `<p class="ac-aviso">${r.pregunta ? 'Este reto está escrito pero <strong>sin publicar</strong>: nadie lo ve. Pulsa <strong>Publicar reto</strong> para que se abra en su fecha.' : 'Sin publicar.'}</p>`}
+            <p class="ad-msg" id="acPubMsg" role="alert" hidden></p>
           </div>
           <div class="ac-acc">
+            ${r.publicado ? '' : `<button type="button" class="ad-btn ad-btn-sm" data-publicar="${r.id}">Publicar reto</button>`}
             <button type="button" class="ad-btn ad-btn-sec ad-btn-sm" data-editar="${r.id}">Editar reto</button>
             <button type="button" class="ad-btn ad-btn-sec ad-btn-sm" data-csv>Descargar CSV</button>
           </div>
@@ -107,6 +111,7 @@
 
   // Acumulado del mes elegido (con un worker anterior sin meses, el de todos los retos)
   function generalMes(){
+    if (tempGeneral === '__total') return { titulo:'Acumulado total de la temporada', retos:datos.retos.filter(r => r.respondidos > 0), filas:datos.general };
     const gm = datos.generales && datos.generales.find(x => x.temporada === tempGeneral);
     if (!gm) return { titulo:'Ranking acumulado', retos:datos.retos.filter(r => r.respondidos > 0), filas:datos.general };
     return { titulo:`Acumulado de ${tempGeneral.toLowerCase()}`, retos:datos.retos.filter(r => gm.retos.includes(r.id) && r.respondidos > 0), filas:gm.filas };
@@ -175,6 +180,22 @@
       err => { msg.textContent = (err && err.mensaje) || 'No se pudo guardar. Intenta de nuevo.'; msg.hidden = false; });
   }
 
+  // Publica el reto tal como está guardado (mismos textos, opciones, correcta y fechas).
+  function publicar(r, btn){
+    const msg = $('acPubMsg');
+    const correcta = r.opciones[r.correcta];
+    if (!r.pregunta || r.opciones.length < 2){ msg.textContent = 'Primero escribe la pregunta y las opciones con "Editar reto".'; msg.hidden = false; return; }
+    const ahoraAbierto = Date.now() >= r.abre_ms && Date.now() <= r.cierra_ms;
+    if (!window.confirm(`¿Publicar ${r.titulo}?\n\nPregunta: ${r.pregunta}\nRespuesta correcta: ${correcta}\nAbre: ${fecha(r.abre_ms)} · Cierra: ${fecha(r.cierra_ms)} (hora Colombia)\n\n${ahoraAbierto ? 'Ya está en fecha: los participantes lo verán de inmediato.' : 'Se abrirá solo en su fecha.'}`)) return;
+    btn.disabled = true; btn.textContent = 'Publicando…';
+    api('/admin/coliseo-guardar', { id:r.id, titulo:r.titulo, pregunta:r.pregunta, opciones:r.opciones, correcta:r.correcta,
+      abre:inputFecha(r.abre_ms), cierra:inputFecha(r.cierra_ms), publicado:true, temporada:r.temporada })
+      .then(() => cargar(r.id), err => {
+        btn.disabled = false; btn.textContent = 'Publicar reto';
+        msg.textContent = (err && err.mensaje) || 'No se pudo publicar. Intenta de nuevo.'; msg.hidden = false;
+      });
+  }
+
   /* ---------------- CSV (Excel en español: separador ; y BOM) ---------------- */
   function csv(){
     const celda = v => { let t = String(v == null ? '' : v); if (/^[=+\-@]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };
@@ -183,7 +204,7 @@
       const gm = generalMes(), retos = gm.retos;
       filas = [['Puesto', 'Nombre', 'Correo', ...retos.map(r => r.titulo), 'Aciertos', 'Retos', 'Tiempo total (s)', 'Puntos']]
         .concat(gm.filas.map(x => [x.puesto, x.nombre, x.email, ...retos.map(r => x.por_reto[r.id] != null ? x.por_reto[r.id] : ''), x.correctas, x.retos, Math.round(x.tiempo_ms / 100) / 10, x.puntos]));
-      nombre = `coliseo-acumulado-${(tempGeneral || 'general').toLowerCase()}.csv`;
+      nombre = `coliseo-acumulado-${tempGeneral === '__total' ? 'total' : (tempGeneral || 'general').toLowerCase()}.csv`;
     } else {
       const r = datos.retos.find(x => x.id === sel);
       filas = [['Puesto', 'Nombre', 'Correo', 'Respuesta', 'Correcta', 'Tiempo (s)', 'Puntos', 'Herramientas abiertas', 'Respondió (Colombia)']]
@@ -211,6 +232,7 @@
       pintarReto();
       abrirEditor({ id:null, titulo:`Reto #${(ult ? ult.numero : 0) + 1}`, pregunta:'', opciones:[], correcta:-1, abre_ms:abre, cierra_ms:abre + 7 * 86400000 - 1, publicado:0, temporada:ult ? ult.temporada : '' });
     }
+    else if (b.dataset.publicar) publicar(datos.retos.find(r => r.id === Number(b.dataset.publicar)), b);
     else if (b.dataset.editar) abrirEditor(datos.retos.find(r => r.id === Number(b.dataset.editar)));
     else if (b.hasAttribute('data-csv')) csv();
     else if (b.id === 'acBorrar') borrar();

@@ -397,3 +397,8 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
   .co-esfera,.co-luces i{animation:none !important;}
   .navidad .co-nieve{display:none;}
 }
+/* Total de la temporada */
+.co-temporada-res{margin:0 0 18px;padding:12px 16px;border-radius:14px;background:#fff;border:1px solid var(--borde);font-size:13.5px;color:var(--suave);line-height:1.5;}
+.co-temporada-res strong{color:var(--marino);}
+.co-temp-tabs button.co-temp-total{color:var(--rojo-2);}
+.co-temp-tabs button.co-temp-total.on{color:var(--rojo-2);}

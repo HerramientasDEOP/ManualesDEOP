@@ -2353,3 +2353,9 @@ Manual nuevo en `4.Biometricos/` (`index.html`, `zk.css`, `zk.js`) + tarjeta "Bi
   "Coliseo", chip "Edición Navidad", relojes con nieve, estrella en el podio, "¡Felices fiestas!"). Para volver al estilo normal en
   enero basta con quitar esa clase. La nieve se oculta mientras se responde y con movimiento reducido.
 - Prueba: 55 comprobaciones con el worker real y D1 simulado (migración, meses, tablas, admin, editor, móvil, sin errores de consola).
+
+## Primera temporada (11 retos) + acumulado total + botón Publicar reto (2026-11-30)
+
+- Enero: Retos #8 a #11 (4–10, 11–17, 18–24 y 25–31 de enero), mes `Enero`, sin pregunta y sin publicar. SQL: [`api/migracion_coliseo_enero.sql`](api/migracion_coliseo_enero.sql) (sin comentarios: la consola de D1 junta las líneas y un `--` anula todo lo que sigue).
+- Acumulado total de la temporada: pestaña "Total" en la tabla de la arena (usa `/coliseo/tabla` sin `temporada`), resumen "Primera temporada" sobre el camino y puesto total en la banda. Admin: botón "Acumulado total" y CSV `coliseo-acumulado-total.csv`. No requirió cambios en el worker.
+- Admin: botón **Publicar reto** en los retos sin publicar (confirma con pregunta, respuesta correcta y fechas). Reenvía los mismos datos con `publicado: true`; como el formulario maneja minutos, el cierre queda a las 23:59:00 (antes 23:59:59.999), igual que al guardar desde el editor.

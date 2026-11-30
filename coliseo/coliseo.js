@@ -170,7 +170,8 @@
   const temporadaDeReto = r => r.temporada || 'General';
   const temporadas = () => estado.temporadas && estado.temporadas.length ? estado.temporadas
     : [{ nombre:'General', retos:estado.retos.length, retos_cerrados:estado.general.retos_cerrados, participantes:estado.general.participantes, puesto:estado.general.puesto, puntos:estado.general.puntos }];
-  const retosDe = t => estado.retos.filter(r => temporadaDeReto(r) === t || t === 'General');
+  const TOTAL = '__total';   // pestaña con el acumulado de toda la temporada (todos los retos)
+  const retosDe = t => estado.retos.filter(r => temporadaDeReto(r) === t || t === 'General' || t === TOTAL);
   const ultimoCerrado = () => [...estado.retos].reverse().find(x => x.estado === 'cerrado' && x.resultado) || null;
 
   const chipMes = r => r.temporada ? `<span class="co-temp-chip">${esc(r.temporada)}</span>` : '';
@@ -221,7 +222,9 @@
     if (!c){ b.hidden = true; return; }
     const r = c.resultado;
     const t = temporadas().find(x => x.nombre === temporadaDeReto(c) || x.nombre === 'General');
-    const acum = t && t.puesto ? `<p class="co-banda-acum">Acumulado de ${esc(t.nombre === 'General' ? 'la conquista' : t.nombre.toLowerCase())}: <strong>puesto #${t.puesto} de ${t.participantes}</strong> · ${num(t.puntos)} puntos${t.terminada ? ' · final' : ''}</p>` : '';
+    const g = estado.general;
+    const acum = (t && t.puesto ? `<p class="co-banda-acum">Acumulado de ${esc(t.nombre === 'General' ? 'la conquista' : t.nombre.toLowerCase())}: <strong>puesto #${t.puesto} de ${t.participantes}</strong> · ${num(t.puntos)} puntos${t.terminada ? ' · final' : ''}</p>` : '')
+      + (g && g.puesto && t && t.nombre !== 'General' ? `<p class="co-banda-acum">Total de la temporada: <strong>puesto #${g.puesto} de ${g.participantes}</strong> · ${num(g.puntos)} puntos</p>` : '');
     b.hidden = false;
     if (r.puesto){
       b.innerHTML = `<span class="co-puesto-num">#${r.puesto}</span>
@@ -238,7 +241,10 @@
   }
 
   function pintarRetos(){
-    $('coRetos').innerHTML = temporadas().map(t => {
+    const rs = estado.retos, g = estado.general;
+    const resumen = rs.length && temporadas().length > 1
+      ? `<p class="co-temporada-res"><strong>Primera temporada:</strong> ${rs.length} retos, del ${esc(fechaLarga(rs[0].abre_ms))} al ${esc(fechaLarga(rs[rs.length - 1].cierra_ms))}.${g && g.puesto ? ` Vas <strong>#${g.puesto}</strong> en el total.` : ''}</p>` : '';
+    $('coRetos').innerHTML = resumen + temporadas().map(t => {
       const lista = retosDe(t.nombre);
       const sub = [NOTA_TEMPORADA[t.nombre], `${lista.length} ${lista.length === 1 ? 'reto' : 'retos'}`, t.terminada ? 'Terminado' : ''].filter(Boolean).join(' · ');
       const mio = t.puesto ? `<span class="co-temp-puesto">${t.terminada ? 'Terminaste' : 'Vas'} #${t.puesto} en el acumulado</span>` : '';
@@ -267,7 +273,7 @@
   const cerradosDe = t => retosDe(t).filter(r => r.estado === 'cerrado' && r.resultado);
   function pintarTabs(){
     const ts = temporadas();
-    if (!tempSel || !ts.some(t => t.nombre === tempSel)){
+    if (!tempSel || (tempSel !== TOTAL && !ts.some(t => t.nombre === tempSel))){
       // Por defecto: el mes del reto actual si ya tiene retos cerrados; si no, el último mes con resultados.
       const a = retoActual();
       const conCerrados = ts.filter(t => cerradosDe(t.nombre).length);
@@ -275,9 +281,23 @@
         || (conCerrados.length ? conCerrados[conCerrados.length - 1].nombre : (a ? temporadaDeReto(a) : ts[0].nombre));
       tablaSel = null;
     }
-    $('coTempTabs').hidden = ts.length < 2;
-    $('coTempTabs').innerHTML = ts.map(t => `<button type="button" role="tab" class="${t.nombre === tempSel ? 'on' : ''}" data-temporada="${esc(t.nombre)}" aria-selected="${t.nombre === tempSel}">${esc(t.nombre)}${NOTA_TEMPORADA[t.nombre] ? `<small>${esc(NOTA_TEMPORADA[t.nombre])}</small>` : ''}</button>`).join('');
-    const cerrados = cerradosDe(tempSel);
+    const conTotal = ts.length > 1;
+    if (tempSel === TOTAL && !conTotal) tempSel = ts[0].nombre;
+    $('coTempTabs').hidden = !conTotal;
+    $('coTempTabs').innerHTML = ts.map(t => `<button type="button" role="tab" class="${t.nombre === tempSel ? 'on' : ''}" data-temporada="${esc(t.nombre)}" aria-selected="${t.nombre === tempSel}">${esc(t.nombre)}${NOTA_TEMPORADA[t.nombre] ? `<small>${esc(NOTA_TEMPORADA[t.nombre])}</small>` : ''}</button>`).join('')
+      + (conTotal ? `<button type="button" role="tab" class="co-temp-total${tempSel === TOTAL ? ' on' : ''}" data-temporada="${TOTAL}" aria-selected="${tempSel === TOTAL}">Total<small>Toda la temporada</small></button>` : '');
+    const total = tempSel === TOTAL;
+    const cerrados = total ? [] : cerradosDe(tempSel);
+    if (total){
+      $('coTablaTabs').innerHTML = '';
+      if (!cerradosDe(TOTAL).length){
+        $('coTabla').innerHTML = '<div class="co-vacio"><strong>El total se revela al cierre del primer reto</strong>Suma los puntos de todos los retos de la temporada.</div>';
+        return;
+      }
+      tablaSel = 'general';
+      cargarTabla('general');
+      return;
+    }
     const tabs = $('coTablaTabs');
     if (!cerrados.length){
       tabs.innerHTML = '';
@@ -303,7 +323,7 @@
     const clave = id === 'general' ? 'general:' + tempSel : id;
     if (cacheTablas[clave]){ pintarTabla(id, cacheTablas[clave]); return; }
     $('coTabla').innerHTML = '<div class="co-vacio">Cargando posiciones…</div>';
-    const cuerpo = id !== 'general' ? { reto_id:Number(id) } : tempSel === 'General' ? {} : { temporada:tempSel };
+    const cuerpo = id !== 'general' ? { reto_id:Number(id) } : (tempSel === 'General' || tempSel === TOTAL) ? {} : { temporada:tempSel };
     const temp = tempSel;
     api('/coliseo/tabla', cuerpo).then(d => { cacheTablas[clave] = d; if (tablaSel === id && tempSel === temp) pintarTabla(id, d); },
       err => manejarError(err, () => cargarTabla(id)));
@@ -323,7 +343,7 @@
       <div class="co-tabla-caja"><table class="co-tabla"><thead><tr><th>Puesto</th><th>Participante</th>
         ${general ? '<th class="n ocultar-movil">Retos</th><th class="n">Aciertos</th>' : '<th>Resultado</th><th class="n ocultar-movil">Tiempo</th>'}<th class="n">Puntos</th></tr></thead>
         <tbody>${d.filas.map(fila).join('')}${d.mia ? `<tr class="sep"><td colspan="5">…</td></tr>${fila(d.mia)}` : ''}</tbody></table>
-        <div class="co-tabla-pie">${num(d.total)} participantes${d.total > d.filas.length ? ` · se muestran los primeros ${d.filas.length}` : ''}${general ? ` · suma de los retos cerrados${tempSel === 'General' ? '' : ' de ' + esc(tempSel.toLowerCase())}` : ''}</div></div>`;
+        <div class="co-tabla-pie">${num(d.total)} participantes${d.total > d.filas.length ? ` · se muestran los primeros ${d.filas.length}` : ''}${general ? ` · suma de los retos cerrados${tempSel === 'General' ? '' : tempSel === TOTAL ? ' de toda la temporada' : ' de ' + esc(tempSel.toLowerCase())}` : ''}</div></div>`;
   }
 
   /* ---------------- Relojes de la arena ---------------- */
@@ -478,7 +498,8 @@
       <li>La respuesta está en una de nuestras herramientas digitales. Elige la correcta, ábrela, busca el dato y vuelve a responder.</li>
       <li>Tienes <strong>un solo intento</strong>. Si cierras la página, el reloj sigue corriendo.</li>
       <li>Puntos: respuesta correcta <strong>1.000</strong> + bono de rapidez de hasta <strong>500</strong> (baja con cada segundo y se agota a los 30 minutos). Si fallas, sumas <strong>100</strong> por participar.</li>
-      <li>Cuando cierra el reto ves tu puesto y el podio de la semana. Además, cada mes tiene su propio <strong>acumulado</strong>: noviembre (mes de prueba, retos #1 y #2) y diciembre (retos #3 al #7). El <strong>Top 3 del acumulado</strong> de cada mes gana.</li>
+      <li>Cuando cierra el reto ves tu puesto y el podio de la semana. Además, cada mes tiene su propio <strong>acumulado</strong>: noviembre (mes de prueba, retos #1 y #2), diciembre (retos #3 al #7) y enero (retos #8 al #11). El <strong>Top 3 del acumulado</strong> de cada mes gana.</li>
+      <li>La <strong>primera temporada</strong> son 11 retos y termina el domingo 31 de enero. El <strong>total</strong> suma los puntos de todos los retos.</li>
     </ol><div class="co-fila"><button type="button" class="co-btn peq" data-cerrar-modal>¡Entendido!</button></div>`);
   }
 
