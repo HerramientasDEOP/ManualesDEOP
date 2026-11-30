@@ -2362,3 +2362,10 @@ Manual nuevo en `4.Biometricos/` (`index.html`, `zk.css`, `zk.js`) + tarjeta "Bi
 - Enero: Retos #8 a #11 (4–10, 11–17, 18–24 y 25–31 de enero), mes `Enero`, sin pregunta y sin publicar. SQL: [`api/migracion_coliseo_enero.sql`](api/migracion_coliseo_enero.sql) (sin comentarios: la consola de D1 junta las líneas y un `--` anula todo lo que sigue).
 - Acumulado total de la temporada: pestaña "Total" en la tabla de la arena (usa `/coliseo/tabla` sin `temporada`), resumen "Primera temporada" sobre el camino y puesto total en la banda. Admin: botón "Acumulado total" y CSV `coliseo-acumulado-total.csv`. No requirió cambios en el worker.
 - Admin: botón **Publicar reto** en los retos sin publicar (confirma con pregunta, respuesta correcta y fechas). Reenvía los mismos datos con `publicado: true`; como el formulario maneja minutos, el cierre queda a las 23:59:00 (antes 23:59:59.999), igual que al guardar desde el editor.
+
+## Shark Tank para Champions (2026-11-30)
+
+- Página informativa `coliseo/sharktank/` (index.html, sharktank.css, sharktank.js). Usa `coliseo.css` como base (barra, botones, pie) y sus propios colores `--st-*`.
+- `noindex, nofollow`. No está en el feed, el menú, el buscador ni en ningún sitemap; solo se llega desde la tarjeta `.co-st-banda` debajo de la tabla de posiciones del Coliseo (visible al iniciar sesión) o por el enlace directo.
+- Todo corre en el navegador (sin login ni Worker): contador al 4 dic 23:59 (UTC−5), roadmap que resalta la etapa por fecha, barra de tiempo del video, tarjetas SMART, ejemplo resaltado, armador del objetivo con Copiar, temporizadores de 5 min, pestañas y checklist.
+- Pendientes: `SHARK_TANK_VIDEO_ID` al inicio de `sharktank.js` (hoy "PENDIENTE" muestra un aviso) y el texto `#stCargaTxt` "[PENDIENTE: enlace/instrucciones de carga]" en `index.html`.

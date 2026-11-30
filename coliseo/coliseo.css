@@ -413,3 +413,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .co-temporada-res strong{color:var(--marino);}
 .co-temp-tabs button.co-temp-total{color:var(--rojo-2);}
 .co-temp-tabs button.co-temp-total.on{color:var(--rojo-2);}
+
+/* Tarjeta de acceso al Shark Tank (debajo de la tabla de posiciones) */
+.co-st-banda{margin-top:0;}
+.co-st-banda h3{margin:2px 0 4px;font-size:20px;font-weight:800;color:#fff;}
+.co-st-banda .co-btn{text-decoration:none;position:relative;z-index:1;}
+.co-st-ico{font-size:40px;line-height:1;}
