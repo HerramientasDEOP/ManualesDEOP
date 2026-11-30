@@ -168,7 +168,7 @@ const FIN_EVENTO = Date.parse('2026-12-18T23:59:59-05:00');
   if (SHARK_TANK_VIDEO_ID && SHARK_TANK_VIDEO_ID !== 'PENDIENTE'){
     caja.innerHTML = `<div class="st-video-marco"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(SHARK_TANK_VIDEO_ID)}?rel=0" title="Ejemplo de pitch en Shark Tank" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
   } else {
-    caja.innerHTML = '<div class="st-video-pend"><span aria-hidden="true">🎬🦈</span><strong>Muy pronto: un ejemplo de pitch de Shark Tank</strong><p>Aquí verás cómo un emprendedor vende su idea en pocos minutos.</p></div>';
+    caja.innerHTML = '<div class="st-video-pend"><svg class="st-i" aria-hidden="true"><use href="#i-video"/></svg><strong>Muy pronto: un ejemplo de pitch de Shark Tank</strong><p>Aquí verás cómo un emprendedor vende su idea en pocos minutos.</p></div>';
   }
 
   /* ---------- Temporizadores para practicar ---------- */

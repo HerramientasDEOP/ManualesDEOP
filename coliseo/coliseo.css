@@ -418,4 +418,4 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(-
 .co-st-banda{margin-top:0;}
 .co-st-banda h3{margin:2px 0 4px;font-size:20px;font-weight:800;color:#fff;}
 .co-st-banda .co-btn{text-decoration:none;position:relative;z-index:1;}
-.co-st-ico{font-size:40px;line-height:1;}
+.co-st-ico{flex:none;width:44px;height:44px;fill:none;stroke:var(--oro-claro);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
