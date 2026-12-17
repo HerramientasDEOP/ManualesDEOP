@@ -81,7 +81,9 @@
     } else if (e.fase === 'votando'){
       et = '<span class="pv-et vivo">Votando ahora</span>'; tit = `${actual.numero}. ${actual.titulo}`;
       txt = `Abierta hace ${duracion(datos.ahora_ms - (e.abierta_ms || datos.ahora_ms))}.${actual.solo ? ' ' + SOLO[actual.solo] + '.' : ''}`;
-      botones = `<button type="button" class="pv-btn" data-pv-accion="cerrar">Cerrar votación</button>`;
+      botones = (sig ? `<button type="button" class="pv-btn oro" data-pv-saltar="${sig.id}">Pasar a la siguiente (${sig.numero})</button>`
+                     : `<button type="button" class="pv-btn oro" data-pv-accion="fin">Terminar votaciones</button>`) +
+        `<button type="button" class="pv-btn" data-pv-accion="cerrar">Cerrar votación</button>`;
     } else {
       et = '<span class="pv-et">Votación cerrada</span>'; tit = `${actual.numero}. ${actual.titulo}`;
       txt = sig ? `Siguiente: ${sig.numero}. ${sig.titulo}` : 'Era la última categoría. Termina las votaciones y presenta resultados.';
@@ -154,6 +156,14 @@
     if (d.pvConteo !== undefined){ verConteo = !verConteo; pintar(); return; }
     if (d.pvPresentar !== undefined || b.id === 'pvPresentar'){ abrirShow(); return; }
     if (b.id === 'pvConfig'){ abrirConfig(); return; }
+    if (d.pvSaltar){   // cierra la actual y abre la siguiente de una, hayan votado todos o no
+      const c = datos.categorias.find(x => x.id === Number(d.pvSaltar));
+      const actual = datos.categorias.find(x => x.id === datos.estado.categoria);
+      const faltan = actual ? datos.participantes.filter(p => p.cuenta).length - actual.votos : 0;
+      if (faltan > 0 && !confirm(`Faltan ${faltan} por votar en "${actual.titulo}". Se cierra y arranca "${c.titulo}". ¿Seguir?`)) return;
+      accion('/admin/premios-control', { accion:'abrir', categoria_id:c.id });
+      return;
+    }
     if (d.pvAbrir){
       const c = datos.categorias.find(x => x.id === Number(d.pvAbrir));
       const abierta = datos.estado.fase === 'votando' && datos.estado.categoria !== c.id;
