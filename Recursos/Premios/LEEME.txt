@@ -1,0 +1,5 @@
+Fotos de los Premios del Parche. El nombre de cada archivo se configura en api/worker.js (PREMIOS_PARTICIPANTES, campo foto).
+Si una foto falta, se muestran las iniciales.
+
+Memes: carpeta memes/, con nombres meme1.png, meme2.png, meme3.png... seguidos (sin saltar numeros).
+La pagina los encuentra sola: basta con subir el siguiente numero. Tambien sirven .jpg (meme4.jpg).

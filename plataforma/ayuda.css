@@ -179,3 +179,9 @@ body.ay-bloqueo{overflow:hidden;}
 .ay-hero-btn:hover{background:#e8efff;}
 .ay-side-txt{flex:1;min-width:0;text-align:left;line-height:1.25;}
 .ay-side-badge{flex:none;}
+/* Pregunta de los premios de fin de año (pide contraseña) */
+.ay-premios{padding:11px 14px 12px;font-size:13.5px;}
+.ay-premios p{margin:0 0 10px;line-height:1.5;}
+.ay-premios .ay-fila{display:flex;gap:8px;flex-wrap:wrap;}
+.ay-premios input{flex:1;min-width:160px;font:inherit;padding:8px 11px;border:1px solid var(--ay-borde);border-radius:8px;}
+.ay-premios .ay-error{margin:10px 0 0;}

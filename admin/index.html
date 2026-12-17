@@ -7,6 +7,8 @@
 <title>Métricas de Manuales · POLARIS</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../Recursos/polaris/polaris-icono-32.png">
 <link rel="stylesheet" href="preguntas.css?v=5">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&display=swap">
+<link rel="stylesheet" href="premios.css?v=1">
 <style>
   :root{
     --cx-navy:#101066;
@@ -267,6 +269,7 @@
         <button type="button" class="ap-tab" role="tab" aria-selected="false" data-ad-tab="preguntas">Preguntas <span class="ap-badge" id="adPBadge" hidden>0</span></button>
         <button type="button" class="ap-tab" role="tab" aria-selected="false" data-ad-tab="faqs">Preguntas frecuentes</button>
         <button type="button" class="ap-tab" role="tab" aria-selected="false" data-ad-tab="coliseo">Coliseo <span class="ap-badge" id="acBadge" hidden>0</span></button>
+        <button type="button" class="ap-tab" role="tab" aria-selected="false" data-ad-tab="premios">Votaciones <span class="ap-badge" id="pvBadge" hidden>0</span></button>
       </div>
       <button type="button" class="ad-btn ad-btn-sec ad-btn-sm" id="adSalir">Salir</button>
     </div>
@@ -331,6 +334,16 @@
       <a class="ad-btn ad-btn-sec ad-btn-sm" href="../coliseo/index.html" target="_blank" rel="noopener">Ver la arena</a>
     </section>
     <div id="acCuerpo"></div>
+  </main>
+
+  <main class="ad-main" id="adPremios" hidden>
+    <section class="ad-panel ad-filters pv-cab" aria-label="Premios del Parche">
+      <div class="pv-cab-tit"><strong>Premios del Parche</strong><small>Votación en vivo · se actualiza cada 5 segundos</small></div>
+      <button type="button" class="ad-btn" id="pvPresentar">Presentar resultados</button>
+      <a class="ad-btn ad-btn-sec ad-btn-sm" href="../premios/index.html" target="_blank" rel="noopener">Abrir la votación</a>
+      <button type="button" class="ad-btn ad-btn-sec ad-btn-sm" id="pvConfig">Configuración</button>
+    </section>
+    <div id="pvCuerpo"><div class="ad-empty">Cargando…</div></div>
   </main>
 
   <main class="ad-main" id="adMetricas">
@@ -889,7 +902,8 @@
   else $('adClave').focus();
 })();
 </script>
-<script src="preguntas.js?v=2"></script>
+<script src="preguntas.js?v=3"></script>
 <script src="coliseo.js?v=5"></script>
+<script src="premios.js?v=3"></script>
 </body>
 </html>

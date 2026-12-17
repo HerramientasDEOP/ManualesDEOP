@@ -65,7 +65,11 @@ export default {
         case '/coliseo/responder':   return await coliseoResponder(env, body);
         case '/coliseo/herramienta': return await coliseoHerramienta(env, body);
         case '/coliseo/tabla':       return await coliseoTabla(env, body);
-        default:             return json({ ok: false, error: 'ruta_no_existe' }, 404);
+        case '/premios/entrar':      return await premiosEstado(env, body, true);
+        case '/premios/estado':      return await premiosEstado(env, body, false);
+        case '/premios/soy':         return await premiosSoy(env, body);
+        case '/premios/votar':       return await premiosVotar(env, body);
+        default:            return json({ ok: false, error: 'ruta_no_existe' }, 404);
       }
     } catch (e) {
       return json({ ok: false, error: 'error_servidor', detalle: String(e && e.message || e) }, 500);
@@ -192,6 +196,10 @@ async function admin(env, path, body) {
     case '/admin/coliseo':           return await adminColiseo(env, body);
     case '/admin/coliseo-guardar':   return await adminColiseoGuardar(env, body);
     case '/admin/coliseo-borrar':    return await adminColiseoBorrar(env, body);
+    case '/admin/premios':           return await adminPremios(env);
+    case '/admin/premios-control':   return await adminPremiosControl(env, body);
+    case '/admin/premios-desempate': return await adminPremiosDesempate(env, body);
+    case '/admin/premios-borrar':    return await adminPremiosBorrar(env, body);
     default:                return json({ ok: false, error: 'ruta_no_existe' }, 404);
   }
 }
@@ -978,6 +986,250 @@ async function adminColiseoGuardar(env, body) {
     'INSERT INTO coliseo_retos (numero, titulo, pregunta, opciones, correcta, abre_ms, cierra_ms, publicado, temporada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
   ).bind(max.n + 1, titulo, pregunta, opciones, Number.isInteger(correcta) ? correcta : 0, abre, cierra, publicado ? 1 : 0, temporada || max.t || 'Diciembre').run();
   return json({ ok: true, id: ins.meta.last_row_id });
+}
+
+// ---------- Premios de fin de año (evento interno del equipo) ----------
+// Participantes y categorías viven aquí (no en la base): la base solo guarda el estado del evento,
+// quién entró, quién es quién y los votos. Fotos: Recursos/Premios/<foto> (si no está, se ven las iniciales). corto = el nombre con que se guardó la foto.
+// solo: null = todos; 'h' = solo hombres; 'm' = solo mujeres; 'golden' = quienes llevan menos de un año.
+const PREMIOS_CLAVE = 'Cemex1234';
+const PREMIOS_PARTICIPANTES = [
+  { id: 1, nombre: 'Sebastian Iregui Galeano', corto: 'Sebas I', foto: 'SebasI.jpeg', g: 'h' },
+  { id: 2, nombre: 'Lina Jiseth Forero Trujillo', corto: 'Lina', foto: 'Lina.jpeg', g: 'm' },
+  { id: 3, nombre: 'Jhonathan Steven Fuentes Santacruz', corto: 'Jhonatan', foto: 'Jhonatan.jpeg', g: 'h' },
+  { id: 4, nombre: 'Leidy Alejandra Cuellar', corto: 'Aleja', foto: 'Aleja.png', g: 'm' },
+  { id: 5, nombre: 'Gina Milena Lara Rubiano', corto: 'Gina', foto: 'Gina.jpeg', g: 'm' },
+  { id: 6, nombre: 'Tania Daniela Rincon Rozo', corto: 'Tania', foto: 'Tania.jpeg', g: 'm' },
+  { id: 7, nombre: 'Mateo Rojas Ortiz', corto: 'Mateo', foto: 'Mateo.jpeg', g: 'h', golden: true },
+  { id: 8, nombre: 'Alexandra Villate Zambrano', corto: 'Alexa', foto: 'Alexa.jpeg', g: 'm', golden: true },
+  { id: 9, nombre: 'Juliana Iguaran Varela', corto: 'Juliana', foto: 'Juliana.jpeg', g: 'm', golden: true },
+  { id: 10, nombre: 'Nicolas Ramirez Rivera', corto: 'Nicolas', foto: 'Nicolas.png', g: 'h', golden: true },
+  { id: 11, nombre: 'Oscar Andres Sepulveda Diaz', corto: 'Oscar', foto: 'Oscar.jpeg', g: 'h', golden: true },
+  { id: 12, nombre: 'Cristian Andres Rojas Bravo', corto: 'Cristian', foto: 'Cristian.png', g: 'h', golden: true },
+  { id: 13, nombre: 'Santiago Andres Ortiz Pieschacon', corto: 'Santi O', foto: 'SantiO.jpeg', g: 'h' },
+  { id: 14, nombre: 'Juan Sebastian Perdomo Becerra', corto: 'Sebas P', foto: 'SebasP.jpeg', g: 'h' },
+  { id: 15, nombre: 'Omar Santiago Luque Barrera', corto: 'Santi L', foto: 'SantiL.jpeg', g: 'h' },
+  { id: 16, nombre: 'Pedro Antonio Chacon Claro', corto: 'Pedro', foto: 'Pedro.jpeg', g: 'h' },
+  { id: 17, nombre: 'Santiago Rebolledo Laverde', corto: 'Santi R', foto: 'SantiR.jpeg', g: 'h', golden: true },
+  { id: 18, nombre: 'Eduardo Rico Duarte', corto: 'Eduardo', foto: 'Eduardo.jpeg', g: 'h', golden: true },
+  { id: 19, nombre: 'Isabella Fernandez Gonzalez', corto: 'Isa', foto: 'Isa.jpeg', g: 'm', golden: true },
+];
+const PREMIOS_CATEGORIAS = [
+  { id: 1, titulo: 'Premio al más "jijiji jajaja"', desc: 'Para quien vive en un ji y un ja.' },
+  { id: 2, titulo: 'Premio al más "5S"', desc: 'Para quien tiene los archivos nombrados con código, el escritorio está milimétricamente alineado y sufre en silencio cuando ve desorden ajeno.' },
+  { id: 3, titulo: 'Premio al más "Modo Avión"', desc: 'Para él/la embajador/a de la comunicación efectiva y la flexibilidad de agenda: experto/a en confirmar cada detalle al final de la llamada y en explorar salas de reunión alternativas.' },
+  { id: 4, titulo: 'Premio al más "Elon Musk"', desc: 'Para quien propone automatizar hasta el café, habla en términos futuristas y tiene ideas tan locas que nadie sabe si son genialidades o puro humo.' },
+  { id: 5, titulo: 'Premio al más "Buñuelo"', desc: 'Para quien todavía pregunta dónde queda todo, se embala con los procesos básicos y comete errores de primíparo con total inocencia.' },
+  { id: 6, titulo: 'Premio a "Resuelva, mi amor"', desc: 'Para quien le botan un incendio a última hora sin presupuesto ni herramientas, y aun así entrega el resultado impecable.' },
+  { id: 7, titulo: 'Premio a "Radio Pasillo"', desc: 'Para quien se entera primero de los despidos, los ascensos, los romances y los cambios de área antes de que salga el comunicado oficial.' },
+  { id: 8, titulo: 'Premio al más "Protagonistas de Nuestra Tele"', desc: 'Para quien hace un performance por cualquier inconveniente, arma novela por un correo y vive en la casa de los famosos.' },
+  { id: 9, titulo: 'Premio al más "Don Juan"', desc: 'Para quien no pierde oportunidad de echarle los perros a medio pasillo y siempre tiene un cumplido listo.' },
+  { id: 10, titulo: 'Premio al más "Sol de Invierno"', desc: 'Para quien llega tarde y se va temprano.' },
+  { id: 11, titulo: 'Premio al más "Corazón de Pollo"', desc: 'Para quien se le aguan los ojos con cualquier despedida, se toma todo personal y sufre por los problemas de todo el equipo como si fueran propios.' },
+  { id: 12, titulo: 'Premio a "Amiga, date cuenta"', desc: 'Para quien sigue creyendo promesas vacías y defendiendo lo indefendible.' },
+  { id: 13, titulo: 'Premio a "Golden boy / girl"', desc: 'Nuestro premio revelación para quien lleve menos de un año.', solo: 'golden' },
+  { id: 14, titulo: 'Premio a "Perro que no ladra pero muerde"', desc: 'Para quien parece inofensivo, pero cuando actúa no ladra, no advierte y cuando muerde arranca pedazo.' },
+  { id: 15, titulo: 'Premio "Corazón de Voluntario"', desc: 'Para quien entrega el alma en cada proyecto que da visibilidad, celebra con ternura hasta el chiste más flojo de la reunión y nos enseña que el que a buen árbol se arrima, buena sombra le cobija.' },
+  { id: 16, titulo: 'Premio "Ángel Guardián de la Productividad"', desc: 'Para quien vela porque nadie se quede sin oficio, delega con una dulzura que no admite un "no" y asume el mando como si llevara el peso de la operación en su corazón.' },
+  { id: 17, titulo: 'Premio "El Ruiseñor del Puesto"', desc: 'Para quien le pone ritmo a las horas más largas, nos alegra el día con su repertorio infinito de canciones pegadas y nos enseña a trabajar con el corazón contento… aunque uno esté intentando concentrarse.' },
+  { id: 18, titulo: 'Premio al "Luigi21"', desc: 'Para el que habla primero y piensa el otro año: suelta la embarrada exacta frente a quien no debía y nos deja a todos queriendo desaparecer mientras él se ríe.' },
+  { id: 19, titulo: 'Premio al Rey de la Mezcla', desc: 'Para el hombre que lidera el parche, tiene la mejor actitud, cae bien en todas las áreas y siempre pone el ambiente.', solo: 'h' },
+  { id: 20, titulo: 'Premio a la Reina de la Mezcla', desc: 'Para la mujer que se roba todas las miradas, marca la pauta del equipo y deja huella por donde pasa.', solo: 'm' },
+];
+const premiosElegibles = (c) => PREMIOS_PARTICIPANTES
+  .filter((p) => !c.solo || (c.solo === 'golden' ? p.golden : p.g === c.solo)).map((p) => p.id);
+const premiosCategoria = (id) => PREMIOS_CATEGORIAS.find((c) => c.id === id) || null;
+const premiosParticipante = (id) => PREMIOS_PARTICIPANTES.find((p) => p.id === id) || null;
+const PREMIOS_PUBLICO = (p) => ({ id: p.id, nombre: p.nombre, corto: p.corto, foto: p.foto });
+const PREMIOS_CAT_PUBLICA = (c) => ({ id: c.id, titulo: c.titulo, desc: c.desc, elegibles: premiosElegibles(c) });
+
+// Sesión de POLARIS + contraseña del evento. Devuelve la sesión o una respuesta de error.
+async function premiosAcceso(env, body) {
+  const s = await validarSesion(env, body.token);
+  if (!s) return { error: SIN_SESION() };
+  if (body.clave !== PREMIOS_CLAVE) return { error: json({ ok: false, error: 'clave_premios', mensaje: 'La contraseña del evento no es correcta.' }, 403) };
+  return { s };
+}
+async function premiosEstadoBase(env) {
+  return (await env.DB.prepare('SELECT categoria, fase, abierta_ms FROM premios_estado WHERE id = 1').first())
+    || { categoria: 0, fase: 'espera', abierta_ms: null };
+}
+
+// Entrar escribe una vez (registra el ingreso). Consultar, cada 6 s desde cada celular, solo LEE:
+// una sola ida a la base con 4 lecturas pequeñas.
+async function premiosEstado(env, body, entrando) {
+  const a = await premiosAcceso(env, body);
+  if (a.error) return a.error;
+  const ahora = Date.now(), uid = a.s.usuario_id;
+  if (entrando) {
+    await env.DB.prepare(
+      `INSERT INTO premios_ingresos (usuario_id, primer_ms, ultimo_ms, visitas) VALUES (?, ?, ?, 1)
+       ON CONFLICT(usuario_id) DO UPDATE SET ultimo_ms = excluded.ultimo_ms, visitas = visitas + 1`
+    ).bind(uid, ahora, ahora).run();
+  }
+  const [est, mia, tomados, voto] = await env.DB.batch([
+    env.DB.prepare('SELECT categoria, fase FROM premios_estado WHERE id = 1'),
+    env.DB.prepare('SELECT participante_id FROM premios_ingresos WHERE usuario_id = ?').bind(uid),
+    env.DB.prepare('SELECT participante_id FROM premios_ingresos WHERE participante_id IS NOT NULL'),
+    env.DB.prepare(`SELECT v.candidato_id FROM premios_votos v JOIN premios_ingresos i ON i.participante_id = v.votante_id
+                    WHERE i.usuario_id = ? AND v.categoria_id = (SELECT categoria FROM premios_estado WHERE id = 1)`).bind(uid),
+  ]);
+  const e = (est.results || [])[0] || { categoria: 0, fase: 'espera' };
+  const yo = ((mia.results || [])[0] || {}).participante_id || null;
+  const ocupados = new Set((tomados.results || []).map((t) => t.participante_id));
+  const cat = premiosCategoria(e.categoria);
+  return json({
+    ok: true, yo,
+    participantes: PREMIOS_PARTICIPANTES.map((p) => ({ ...PREMIOS_PUBLICO(p), tomado: ocupados.has(p.id) })),
+    fase: cat ? e.fase : (e.fase === 'fin' ? 'fin' : 'espera'),
+    total_categorias: PREMIOS_CATEGORIAS.length,
+    categoria: cat ? { ...PREMIOS_CAT_PUBLICA(cat), numero: PREMIOS_CATEGORIAS.indexOf(cat) + 1 } : null,
+    mi_voto: cat ? (((voto.results || [])[0] || {}).candidato_id || null) : null,
+  });
+}
+
+async function premiosSoy(env, body) {
+  const a = await premiosAcceso(env, body);
+  if (a.error) return a.error;
+  const p = premiosParticipante(idValido(body.participante_id));
+  if (!p) return json({ ok: false, error: 'participante_invalido', mensaje: 'Elige tu nombre de la lista.' }, 400);
+  const mia = await env.DB.prepare('SELECT participante_id FROM premios_ingresos WHERE usuario_id = ?').bind(a.s.usuario_id).first();
+  if (mia && mia.participante_id) {
+    if (mia.participante_id === p.id) return json({ ok: true, yo: p.id });
+    return json({ ok: false, error: 'ya_elegiste', mensaje: 'Esta cuenta ya eligió un nombre. Si te equivocaste, pídele al organizador que lo libere.' }, 409);
+  }
+  const ahora = Date.now();
+  try {
+    await env.DB.prepare(
+      `INSERT INTO premios_ingresos (usuario_id, participante_id, primer_ms, ultimo_ms, visitas) VALUES (?, ?, ?, ?, 1)
+       ON CONFLICT(usuario_id) DO UPDATE SET participante_id = excluded.participante_id, ultimo_ms = excluded.ultimo_ms`
+    ).bind(a.s.usuario_id, p.id, ahora, ahora).run();
+  } catch (e) {
+    if (String(e.message).includes('UNIQUE')) return json({ ok: false, error: 'tomado', mensaje: `Otra cuenta ya eligió a ${p.corto}. Si eres tú, avísale al organizador.` }, 409);
+    throw e;
+  }
+  return json({ ok: true, yo: p.id });
+}
+
+async function premiosVotar(env, body) {
+  const a = await premiosAcceso(env, body);
+  if (a.error) return a.error;
+  const mia = await env.DB.prepare('SELECT participante_id FROM premios_ingresos WHERE usuario_id = ?').bind(a.s.usuario_id).first();
+  const yo = mia && mia.participante_id;
+  if (!yo) return json({ ok: false, error: 'sin_nombre', mensaje: 'Primero elige quién eres.' }, 409);
+  const e = await premiosEstadoBase(env);
+  const cat = premiosCategoria(idValido(body.categoria_id));
+  if (!cat || e.fase !== 'votando' || e.categoria !== cat.id) return json({ ok: false, error: 'votacion_cerrada', mensaje: 'La votación de esta categoría ya se cerró.' }, 409);
+  const cand = idValido(body.candidato_id);
+  if (!cand || !premiosElegibles(cat).includes(cand)) return json({ ok: false, error: 'candidato_invalido', mensaje: 'Esa persona no participa en esta categoría.' }, 400);
+  if (cand === yo) return json({ ok: false, error: 'autovoto', mensaje: 'Nada de votar por uno mismo.' }, 400);
+  try {
+    const ahora = Date.now();
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO premios_votos (categoria_id, votante_id, candidato_id, creado_ms) VALUES (?, ?, ?, ?)').bind(cat.id, yo, cand, ahora),
+      env.DB.prepare('UPDATE premios_ingresos SET ultimo_ms = ? WHERE usuario_id = ?').bind(ahora, a.s.usuario_id),
+    ]);
+  } catch (err) {
+    if (String(err.message).includes('UNIQUE') || String(err.message).includes('PRIMARY')) return json({ ok: false, error: 'ya_votaste', mensaje: 'Ya votaste en esta categoría.' }, 409);
+    throw err;
+  }
+  return json({ ok: true });
+}
+
+// ---- Admin ----
+async function adminPremios(env) {
+  const ahora = Date.now();
+  const [est, ingresos, votos, desempates] = await env.DB.batch([
+    env.DB.prepare('SELECT categoria, fase, abierta_ms FROM premios_estado WHERE id = 1'),
+    env.DB.prepare(`SELECT i.usuario_id, i.participante_id, i.primer_ms, i.ultimo_ms, i.visitas, u.nombre, u.email
+                    FROM premios_ingresos i JOIN usuarios u ON u.id = i.usuario_id ORDER BY i.primer_ms`),
+    env.DB.prepare('SELECT categoria_id, votante_id, candidato_id, creado_ms FROM premios_votos'),
+    env.DB.prepare('SELECT categoria_id, ganador_id, reto FROM premios_desempates'),
+  ]);
+  const e = (est.results || [])[0] || { categoria: 0, fase: 'espera', abierta_ms: null };
+  const filas = ingresos.results || [], vs = votos.results || [];
+  const des = Object.fromEntries((desempates.results || []).map((d) => [d.categoria_id, d]));
+  const porPart = new Map(filas.filter((f) => f.participante_id).map((f) => [f.participante_id, f]));
+  const participantes = PREMIOS_PARTICIPANTES.map((p) => {
+    const f = porPart.get(p.id);
+    return { ...PREMIOS_PUBLICO(p), g: p.g, golden: !!p.golden,
+      cuenta: f ? { nombre: f.nombre, email: f.email } : null,
+      primer_ms: f ? f.primer_ms : null, ultimo_ms: f ? f.ultimo_ms : null, visitas: f ? f.visitas : 0,
+      votos_emitidos: vs.filter((v) => v.votante_id === p.id).length };
+  });
+  const sinNombre = filas.filter((f) => !f.participante_id).map((f) => ({ nombre: f.nombre, email: f.email,
+    primer_ms: f.primer_ms, ultimo_ms: f.ultimo_ms }));
+  const categorias = PREMIOS_CATEGORIAS.map((c, i) => {
+    const propios = vs.filter((v) => v.categoria_id === c.id);
+    const conteo = {};
+    propios.forEach((v) => { conteo[v.candidato_id] = (conteo[v.candidato_id] || 0) + 1; });
+    const ranking = Object.entries(conteo).map(([id, n]) => ({ id: Number(id), votos: n })).sort((a, b) => b.votos - a.votos || a.id - b.id);
+    const estado = e.categoria === c.id ? (e.fase === 'votando' ? 'abierta' : 'cerrada') : (propios.length ? 'cerrada' : 'pendiente');
+    return { ...PREMIOS_CAT_PUBLICA(c), numero: i + 1, solo: c.solo || null, estado, votos: propios.length,
+      votantes: propios.map((v) => v.votante_id), ranking, desempate: des[c.id] || null };
+  });
+  return json({ ok: true, ahora_ms: ahora,
+    estado: { categoria: e.categoria, fase: e.fase, abierta_ms: e.abierta_ms },
+    participantes, sin_nombre: sinNombre, categorias });
+}
+
+// accion: abrir (categoria_id) | cerrar | fin | espera
+async function adminPremiosControl(env, body) {
+  const ahora = Date.now();
+  const e = await premiosEstadoBase(env);
+  const fijar = (categoria, fase, abierta) => env.DB.prepare(
+    `INSERT INTO premios_estado (id, categoria, fase, abierta_ms) VALUES (1, ?, ?, ?)
+     ON CONFLICT(id) DO UPDATE SET categoria = excluded.categoria, fase = excluded.fase, abierta_ms = excluded.abierta_ms`
+  ).bind(categoria, fase, abierta).run();
+  switch (body.accion) {
+    case 'abrir': {
+      const c = premiosCategoria(idValido(body.categoria_id));
+      if (!c) return json({ ok: false, error: 'categoria_invalida', mensaje: 'Elige una categoría.' }, 400);
+      await fijar(c.id, 'votando', ahora);
+      break;
+    }
+    case 'cerrar':
+      if (!e.categoria) return json({ ok: false, error: 'sin_categoria', mensaje: 'No hay ninguna categoría abierta.' }, 409);
+      await fijar(e.categoria, 'cerrada', e.abierta_ms);
+      break;
+    case 'fin': await fijar(e.categoria, 'fin', e.abierta_ms); break;
+    case 'espera': await fijar(0, 'espera', null); break;
+    default: return json({ ok: false, error: 'accion_invalida' }, 400);
+  }
+  return json({ ok: true });
+}
+
+async function adminPremiosDesempate(env, body) {
+  const c = premiosCategoria(idValido(body.categoria_id));
+  if (!c) return json({ ok: false, error: 'categoria_invalida', mensaje: 'Elige una categoría.' }, 400);
+  if (body.quitar === true) {
+    await env.DB.prepare('DELETE FROM premios_desempates WHERE categoria_id = ?').bind(c.id).run();
+    return json({ ok: true });
+  }
+  const g = idValido(body.ganador_id);
+  if (!g || !premiosElegibles(c).includes(g)) return json({ ok: false, error: 'ganador_invalido', mensaje: 'Elige al ganador del desempate.' }, 400);
+  await env.DB.prepare(
+    `INSERT INTO premios_desempates (categoria_id, ganador_id, reto, creado_ms) VALUES (?, ?, ?, ?)
+     ON CONFLICT(categoria_id) DO UPDATE SET ganador_id = excluded.ganador_id, reto = excluded.reto, creado_ms = excluded.creado_ms`
+  ).bind(c.id, g, limpiarLargo(body.reto || '', 0, 120) || null, Date.now()).run();
+  return json({ ok: true });
+}
+
+// que: votos (votos + desempates + estado) | todo (además ingresos y nombres elegidos) | liberar (participante_id)
+async function adminPremiosBorrar(env, body) {
+  const reinicio = env.DB.prepare(`INSERT INTO premios_estado (id, categoria, fase, abierta_ms) VALUES (1, 0, 'espera', NULL)
+    ON CONFLICT(id) DO UPDATE SET categoria = 0, fase = 'espera', abierta_ms = NULL`);
+  if (body.que === 'votos') {
+    await env.DB.batch([env.DB.prepare('DELETE FROM premios_votos'), env.DB.prepare('DELETE FROM premios_desempates'), reinicio]);
+  } else if (body.que === 'todo') {
+    await env.DB.batch([env.DB.prepare('DELETE FROM premios_votos'), env.DB.prepare('DELETE FROM premios_desempates'),
+      env.DB.prepare('DELETE FROM premios_ingresos'), reinicio]);
+  } else if (body.que === 'liberar') {
+    const p = premiosParticipante(idValido(body.participante_id));
+    if (!p) return json({ ok: false, error: 'participante_invalido' }, 400);
+    await env.DB.prepare('UPDATE premios_ingresos SET participante_id = NULL WHERE participante_id = ?').bind(p.id).run();
+  } else return json({ ok: false, error: 'accion_invalida' }, 400);
+  return json({ ok: true });
 }
 
 // ---------- Ayudas ----------

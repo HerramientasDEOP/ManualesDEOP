@@ -31,6 +31,13 @@
   const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const VACIAS = new Set(['el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'en', 'y', 'o', 'a', 'que', 'como', 'por', 'para', 'con', 'se', 'mi', 'me', 'es', 'al', 'lo', 'no', 'si', 'hago', 'puedo', 'cual', 'donde', 'cuando', 'quien', 'tengo']);
 
+  // Pregunta escondida de los premios de fin de año: va al final de la lista y pide la contraseña del evento.
+  const PREMIOS = {
+    id:'premios', especial:true, herramienta:'POLARIS', seccion:'Portal',
+    pregunta:'¿Cómo voto en los premios de fin de año a mis compañeros?',
+    respuesta:'premios votar votacion votaciones fin de año compañeros evento equipo navidad',
+    hash:'ac010b3eee82c0e57c379d36218d04a7bdcb0731d77ce157695b8d891d245fa2'
+  };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
   const fecha = s => (s ? `${+s.slice(8, 10)} ${MESES[+s.slice(5, 7) - 1]}, ${s.slice(11, 16)}` : '');
@@ -73,6 +80,19 @@
     }).filter(x => x.n >= 3).sort((a, b) => b.n - a.n);
     const mejor = puntuadas.length ? puntuadas[0].n : 0;
     return puntuadas.filter(x => x.n >= mejor * 0.6).slice(0, max || 4).map(x => x.f);
+  }
+
+  /* ---------------- Premios de fin de año: contraseña y paso a premios/ ---------------- */
+  function entrarPremios(formEl) {
+    const input = formEl.querySelector('input'), msg = formEl.querySelector('[data-premios-msg]'), v = input.value.trim();
+    const error = t => { msg.textContent = t; msg.hidden = false; input.focus(); };
+    if (!v) { error('Escribe la contraseña.'); return; }
+    const ir = () => { try { localStorage.setItem('pfPremiosClave', v); } catch (e) {} window.location.href = BASE + '../premios/index.html'; };
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) { ir(); return; }   // la API la vuelve a revisar
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)).then(b => {
+      const h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+      if (h === PREMIOS.hash) ir(); else error('Esa no es la contraseña.');
+    }, ir);
   }
 
   /* ---------------- Contador de respuestas sin leer ---------------- */
@@ -254,7 +274,8 @@
     const box = this.root.querySelector('#ayListaFaq');
     if (!box) return;
     if (!this.faqs) { box.innerHTML = this.red || this.error ? '' : '<p class="ay-cargando">Cargando…</p>'; return; }
-    const base = this.filtroFaq ? this.faqs.filter(f => f.herramienta === this.filtroFaq) : this.faqs;
+    const todas = this.faqs.concat([PREMIOS]);
+    const base = this.filtroFaq ? todas.filter(f => f.herramienta === this.filtroFaq) : todas;
     const lista = this.textoFaq.trim() ? buscarFaqs(base, this.textoFaq, this.filtroFaq, 30) : base;
     if (!lista.length) {
       box.innerHTML = `<div class="ay-vacio mini"><p>${this.textoFaq.trim() ? 'No encontramos respuestas para tu búsqueda.' : 'Todavía no hay preguntas frecuentes de esta herramienta.'}</p><button type="button" class="ay-link" data-ir="nueva">Haz tu pregunta aquí</button></div>`;
@@ -263,6 +284,12 @@
     box.innerHTML = lista.map(f => this.htmlFaq(f)).join('');
   };
   C.htmlFaq = function (f) {
+    if (f.especial) return `<details class="ay-faq"><summary><span>${esc(f.pregunta)}</span><small>${esc([f.herramienta, f.seccion].join(' › '))}</small></summary>
+      <form class="ay-premios" novalidate><p>Esta sección es solo para el equipo. Escribe la contraseña del evento que te compartieron.</p>
+        <div class="ay-fila"><label class="ay-sr" for="ayPremiosClave">Contraseña del evento</label>
+        <input type="password" id="ayPremiosClave" autocomplete="off" placeholder="Contraseña del evento">
+        <button type="submit" class="ay-btn peq">Entrar</button></div>
+        <p class="ay-error" data-premios-msg hidden></p></form></details>`;
     const votos = leerJson(KEY_VOTOS, {});
     const pie = votos[f.id] !== undefined
       ? '<p class="ay-gracias">Gracias por tu opinión.</p>'
@@ -414,6 +441,7 @@
     if (t.id === 'ayDetalleP') { this.form.detalle = t.value; this.guardarBorrador(); }
   };
   C.alEnviar = function (formEl) {
+    if (formEl.classList.contains('ay-premios')) { entrarPremios(formEl); return; }
     if (this.ocupado) return;
     const self = this;
     if (formEl.classList.contains('ay-responder')) {
@@ -469,7 +497,7 @@
   function cargarEstilos() {
     if (document.querySelector('link[data-ayuda]')) return;
     const l = document.createElement('link');
-    l.rel = 'stylesheet'; l.href = BASE + 'ayuda.css?v=1'; l.setAttribute('data-ayuda', '1');
+    l.rel = 'stylesheet'; l.href = BASE + 'ayuda.css?v=2'; l.setAttribute('data-ayuda', '1');
     document.head.appendChild(l);
   }
 

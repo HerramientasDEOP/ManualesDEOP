@@ -32,6 +32,7 @@
     $('adPreguntas').hidden = tab !== 'preguntas';
     $('adFaqs').hidden = tab !== 'faqs';
     $('adColiseo').hidden = tab !== 'coliseo';
+    $('adPremios').hidden = tab !== 'premios';
     if (tab === 'preguntas') App.ejecutar(cargarLista);
     if (tab === 'faqs') App.ejecutar(cargarFaqs);
   }

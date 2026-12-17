@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Premios del Parche · POLARIS</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../Recursos/polaris/polaris-icono-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Courier+Prime:wght@400;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="premios.css?v=4">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-regalo" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol>
+  <symbol id="i-trofeo" viewBox="0 0 24 24"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></symbol>
+  <symbol id="i-candado" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+  <symbol id="i-reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+  <symbol id="i-estrella" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+  <symbol id="i-pantalla" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></symbol>
+  <symbol id="i-atras" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+</svg>
+
+
+
+<header class="pr-top">
+  <div class="pr-top-in">
+    <a class="pr-volver" href="../index.html" aria-label="Volver a POLARIS">
+      <svg class="ico" width="16" height="16"><use href="#i-atras"/></svg>
+      <img src="../Recursos/polaris/polaris-horizontal.png" alt="POLARIS">
+    </a>
+    <div class="pr-user" id="prUser" hidden>
+      <span id="prYo"></span>
+      <button type="button" class="pr-link" id="prSalir">Salir</button>
+    </div>
+  </div>
+  <div class="pr-luces" id="prLuces" aria-hidden="true"></div>
+</header>
+
+<main class="pr-main">
+
+  <section class="pr-vista pr-centro" id="vCargando">
+    <span class="pr-spin" aria-hidden="true"></span>
+    <p>Calentando la tarima…</p>
+  </section>
+
+  <!-- ===== Contraseña del evento ===== -->
+  <section class="pr-vista" id="vClave" hidden>
+    <div class="pr-memo">
+      <span class="pr-clip" aria-hidden="true"></span>
+      <div class="pr-memo-cab"><span>Memorando interno</span><span class="pr-confidencial">Confidencial</span></div>
+      <dl class="pr-memo-datos">
+        <dt>Para:</dt><dd>Todo el parche</dd>
+        <dt>De:</dt><dd>Gerencia Regional de la Diversión</dd>
+        <dt>Asunto:</dt><dd>Premios de fin de año 2026</dd>
+      </dl>
+      <div class="pr-marca">
+        <svg class="ico pr-trofeo" width="56" height="56"><use href="#i-trofeo"/></svg>
+        <h1 class="pr-meme grande">Premios<br>del Parche</h1>
+        <span class="pr-sticker gira">Ceremonia oficial</span>
+      </div>
+      <form id="prFormClave" class="pr-form" novalidate>
+        <label>Contraseña del evento
+          <span class="pr-input-ico"><svg class="ico" width="18" height="18"><use href="#i-candado"/></svg>
+          <input type="password" id="prClave" autocomplete="off" placeholder="La que te dieron"></span>
+        </label>
+        <button type="submit" class="pr-btn">Entrar a la ceremonia</button>
+      </form>
+      <p class="pr-msg" id="prClaveMsg" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- ===== Ingreso con correo ===== -->
+  <section class="pr-vista" id="vAcceso" hidden>
+    <div class="pr-memo">
+      <span class="pr-clip" aria-hidden="true"></span>
+      <div class="pr-memo-cab"><span>Recepción · Control de acceso</span></div>
+      <h1 class="pr-meme">Identifíquese,<br>mi rey</h1>
+      <p class="pr-sub">Ingresa con tu correo corporativo <strong>@cemex.com</strong> o <strong>@ext.cemex.com</strong>. Si nunca has entrado a POLARIS, regístrate en un minuto.</p>
+      <div class="pr-tabs" role="tablist">
+        <button type="button" class="pr-tab on" role="tab" data-tab="ingreso">Ya tengo cuenta</button>
+        <button type="button" class="pr-tab" role="tab" data-tab="registro">Registrarme</button>
+      </div>
+      <form id="prFormIngreso" class="pr-form" novalidate>
+        <label>Correo corporativo<input type="email" id="prCorreoIngreso" autocomplete="email" placeholder="nombre.apellido@cemex.com"></label>
+        <button type="submit" class="pr-btn">Entrar</button>
+      </form>
+      <form id="prFormRegistro" class="pr-form" novalidate hidden>
+        <label>Nombre completo<input type="text" id="prNombreRegistro" autocomplete="name" placeholder="Ej. Ana Gómez"></label>
+        <label>Correo corporativo<input type="email" id="prCorreoRegistro" autocomplete="email" placeholder="nombre.apellido@cemex.com"></label>
+        <button type="submit" class="pr-btn">Crear cuenta y entrar</button>
+      </form>
+      <p class="pr-msg" id="prAccesoMsg" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <!-- ===== ¿Quién eres? ===== -->
+  <section class="pr-vista" id="vQuien" hidden>
+    <div class="pr-cab">
+      <span class="pr-sticker">Recursos Humanos</span>
+      <h1 class="pr-meme">¿Quién eres?</h1>
+      <p class="pr-sub">Reclama tu carnet. Solo se elige una vez, así que nada de hacerse pasar por el compañero.</p>
+    </div>
+    <div class="pr-grid" id="prQuienGrid"></div>
+  </section>
+
+  <!-- ===== Sala de espera ===== -->
+  <section class="pr-vista" id="vSala" hidden>
+    <div class="pr-cab">
+      <span class="pr-sticker rojo" id="prSalaSticker">Sala de juntas</span>
+      <h1 class="pr-meme" id="prSalaTit">Esperando al host…</h1>
+      <p class="pr-sub" id="prSalaSub">Cuando arranque la siguiente categoría, aparece aquí sola. No cierres esta página.</p>
+    </div>
+    <div class="pr-corcho">
+      <span class="pr-corcho-et">Cartelera de la oficina</span>
+      <div class="pr-corcho-in">
+        <figure class="pr-polaroid" id="prMemeBox" hidden><span class="pr-chinche" aria-hidden="true"></span><img id="prMeme" alt="Meme del equipo"></figure>
+        <div class="pr-postit" aria-live="polite"><span class="pr-chinche" aria-hidden="true"></span><span class="pr-frase-et">Mientras tanto</span><p id="prFrase"></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Votación ===== -->
+  <section class="pr-vista" id="vVotar" hidden>
+    <div class="pr-cab">
+      <div class="pr-tablilla">
+        <span class="pr-pinza" aria-hidden="true"></span>
+        <span class="pr-sticker" id="prCatNum"></span>
+        <h1 class="pr-meme" id="prCatTit"></h1>
+        <p class="pr-desc" id="prCatDesc"></p>
+      </div>
+    </div>
+    <div class="pr-grid" id="prVotoGrid" role="radiogroup" aria-labelledby="prCatTit"></div>
+    <div class="pr-barra" id="prBarra">
+      <div class="pr-barra-in">
+        <div class="pr-barra-txt"><small>Tu voto</small><strong id="prEleccion">Elige a alguien</strong></div>
+        <button type="button" class="pr-btn" id="prConfirmar" disabled>Confirmar voto</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Voto registrado / categoría cerrada / fin ===== -->
+  <section class="pr-vista pr-centro" id="vEstado" hidden>
+    <div class="pr-sello" id="prSello"></div>
+    <span class="pr-sticker" id="prEstadoSticker"></span>
+    <h1 class="pr-meme" id="prEstadoTit"></h1>
+    <p class="pr-sub" id="prEstadoTxt"></p>
+    <figure class="pr-polaroid chica" id="prMemeEstadoBox" hidden><span class="pr-chinche" aria-hidden="true"></span><img id="prMemeEstado" alt="Meme del equipo"></figure>
+  </section>
+</main>
+
+<footer class="pr-pie">Parche S.A. · Sucursal Desarrollo de Operaciones · POLARIS · ¡Felices fiestas!</footer>
+
+<div class="pr-modal-fondo" id="prModalFondo" hidden></div>
+<div class="pr-modal" id="prModal" role="dialog" aria-modal="true" aria-labelledby="prModalTit" hidden>
+  <h2 id="prModalTit"></h2>
+  <div id="prModalCuerpo"></div>
+</div>
+
+<script src="../plataforma/plataforma.js"></script>
+<script src="premios.js?v=4"></script>
+</body>
+</html>
